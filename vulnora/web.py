@@ -9,12 +9,18 @@ from flask import Flask, Response, abort, jsonify, redirect, render_template, re
 from . import verify
 from .core import normalize_url
 from .scanner import MODULES, compare, scan
+from .tools import TOOLS
 
 app = Flask(__name__)
 app.config["TRUSTED_HOSTS"] = ["127.0.0.1", "localhost"]
 app.config.setdefault("REPORT_DIR", Path("reports"))
 TOKEN = secrets.token_hex(16)
 jobs = {}
+
+
+@app.context_processor
+def shared():
+    return {"tools": TOOLS}
 
 
 @app.after_request
@@ -66,7 +72,9 @@ def run_job(scan_id, path, target, modules, pages, delay):
 
 @app.route("/", methods=["GET", "POST"])
 def index():
-    error, proof, selected = None, None, list(MODULES)
+    tool = request.args.get("tool")
+    tool = tool if tool in TOOLS else None
+    error, proof, selected = None, None, [tool] if tool else list(MODULES)
     if request.method == "POST":
         if not secrets.compare_digest(request.form.get("token", ""), TOKEN):
             abort(403)
@@ -92,7 +100,7 @@ def index():
                 threading.Thread(target=run_job, daemon=True,
                                  args=(scan_id, report_path(scan_id), target, selected, pages, delay)).start()
                 return redirect(url_for("progress", scan_id=scan_id))
-    return render_template("index.html", modules=MODULES, selected=selected, error=error, proof=proof,
+    return render_template("index.html", modules=MODULES, selected=selected, error=error, proof=proof, tool=tool,
                            token=TOKEN, target=request.form.get("target", ""), history=history())
 
 

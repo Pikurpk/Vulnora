@@ -1,24 +1,29 @@
 {% extends "base.html" %}
+{% set active = tool or "home" %}
 {% block body %}
-<section class="hero"><pre class="banner" aria-hidden="true">[ SYSTEM ONLINE ]  [ 5 MODULES LOADED ]  [ MODE: SAFE ]</pre><h1>Website Security Assessment</h1>
-<p class="mute">Non-destructive checks for web security, TLS, broken pages, OWASP Top 10:2025 and DNS.</p></section>
+{% set current = tools[tool] if tool else none %}
+<div class="head"><div><h1>{{ current.name if current else "Full Security Scan" }}</h1>
+<p class="mute">{{ current.tag if current else "Run all five tools against your website in one go." }}</p></div>
+<span class="pill">&#9679; Safe mode: read-only checks</span></div>
 {% if error %}<div class="card err">{{ error }}</div>{% endif %}
-{% if proof %}<div class="card err"><h2>Verify ownership of {{ proof.host }}</h2><p>Use <b>one</b> of these, then press Start scan again.</p>
-<p><b>Option 1: DNS TXT record</b></p><div class="terminal short">Name:  {{ proof.dns_name }}
-Value: {{ proof.token }}</div>
-<p><b>Option 2: Text file</b></p><div class="terminal short">URL:     {{ proof.file_url }}
-Content: {{ proof.token }}</div></div>{% endif %}
-<form method="post" class="card">
+{% if proof %}<section class="card warnbox"><h2>One step left: verify {{ proof.host }}</h2>
+<p>This proves the website is yours. Do <b>one</b> of these, then press Start again.</p>
+<div class="two"><div><h3>A. DNS TXT record</h3><label class="mute">Name</label><code>{{ proof.dns_name }}</code><label class="mute">Value</label><code>{{ proof.token }}</code></div>
+<div><h3>B. Text file</h3><label class="mute">File address</label><code>{{ proof.file_url }}</code><label class="mute">File content</label><code>{{ proof.token }}</code></div></div></section>{% endif %}
+<form method="post" class="card console">
 <input type="hidden" name="token" value="{{ token }}">
-<div class="row"><input type="text" name="target" placeholder="https://your-website.com" value="{{ target }}" required aria-label="Website address"><button>&#9654; Start scan</button></div>
-<div class="modules">{% set about = {"vuln":"SQLi, XSS, CSRF indicators","audit":"TLS, headers, cookies","bugs":"Broken links, redirects","owasp":"Top 10:2025 mapping","dns":"Records, SPF, DMARC"} %}
-{% for key, name in modules.items() %}<label class="module"><input type="checkbox" name="modules" value="{{ key }}" {% if key in selected %}checked{% endif %}><b>{{ name }}</b><small>{{ about[key] }}</small></label>{% endfor %}</div>
-<div class="options"><label>Max pages <input type="number" name="pages" value="20" min="1" max="100"></label>
-<label>Delay (sec) <input type="number" name="delay" value="0.2" min="0.1" max="5" step="0.1"></label>
-<label><input type="checkbox" name="authorized" required> I own this website or have written permission to test it</label></div>
+<label for="target" class="step">TARGET WEBSITE</label>
+<div class="row"><input id="target" type="text" name="target" placeholder="https://your-website.com" value="{{ target }}" required><button>&#9654; {{ "Run tool" if current else "Start full scan" }}</button></div>
+{% if current %}<input type="hidden" name="modules" value="{{ tool }}">
+<div class="checks">{% for c in current.checks %}<span>&#10003; {{ c }}</span>{% endfor %}</div>
+{% else %}<div class="checks">{% for key, name in modules.items() %}<label><input type="checkbox" name="modules" value="{{ key }}" {% if key in selected %}checked{% endif %}> {{ name }}</label>{% endfor %}</div>{% endif %}
+<div class="options"><label><input type="checkbox" name="authorized" required> I own this website or have written permission to test it</label>
+<details><summary>Advanced settings</summary><label>Max pages <input type="number" name="pages" value="20" min="1" max="100"></label>
+<label>Delay (sec) <input type="number" name="delay" value="0.2" min="0.1" max="5" step="0.1"></label></details></div>
 </form>
-<div class="card"><h2>Recent scans</h2>
+{% if not current %}<h2>Toolkit</h2><div class="grid">{% for key, t in tools.items() %}<a class="tool" href="/?tool={{ key }}"><i>{{ t.code }}</i><b>{{ t.name }}</b><span>{{ t.tag }}</span><small>{{ t.checks[:3]|join(" · ") }}</small><em>Open tool &#8594;</em></a>{% endfor %}</div>{% endif %}
+<h2>Recent scans</h2><div class="card">
 {% if history %}<div class="scroll"><table><tr><th>Target</th><th>Date (UTC)</th><th>Score</th><th>High</th><th>Medium</th></tr>
 {% for id, r in history %}<tr><td><a href="/report/{{ id }}">{{ r.target }}</a></td><td>{{ r.time[:16]|replace("T"," ") }}</td><td><span class="grade g{{ r.grade }}">{{ r.grade }}</span> {{ r.score if r.score is not none else "n/a" }}</td><td>{{ r.summary.high }}</td><td>{{ r.summary.medium }}</td></tr>{% endfor %}</table></div>
-{% else %}<p class="mute">No scans yet.</p>{% endif %}</div>
+{% else %}<p class="mute">No scans yet. Enter your website above to run the first one.</p>{% endif %}</div>
 {% endblock %}

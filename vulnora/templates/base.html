@@ -3,8 +3,14 @@
 <title>{% block title %}Vulnora{% endblock %}</title>
 {% if css %}<style>{{ css|safe }}</style>{% else %}<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 <script src="{{ url_for('static', filename='app.js') }}" defer></script>{% endif %}
-</head><body>
-<header><div class="wrap bar"><a class="brand" {% if not css %}href="/"{% endif %}><span class="logo">V</span> Vulnora</a>
-<span class="mute">Lucifer Tools · Developed by Foysal</span></div></header>
-<main class="wrap">{% block body %}{% endblock %}</main>
+</head><body class="{{ 'export' if css else 'app' }}">
+<aside>
+<a class="brand" {% if not css %}href="/"{% endif %}>
+<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 28 7v9c0 7-5 12-12 14C9 28 4 23 4 16V7z"/><path class="mark" d="m10 11 6 11 6-11"/></svg>
+<span>VULNORA<small>Security Toolkit</small></span></a>
+{% if not css %}<nav aria-label="Tools"><a href="/" class="{{ 'on' if active == 'home' }}"><i>&#8962;</i>Full Scan</a>
+<p>TOOLS</p>{% for key, t in tools.items() %}<a href="/?tool={{ key }}" class="{{ 'on' if active == key }}"><i>{{ t.code }}</i>{{ t.name }}</a>{% endfor %}</nav>{% endif %}
+<footer>Lucifer Tools<br>Developed by Foysal</footer>
+</aside>
+<main>{% block body %}{% endblock %}</main>
 </body></html>
