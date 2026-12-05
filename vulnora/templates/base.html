@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Vulnora{% endblock %}</title>
+{% if css %}<style>{{ css|safe }}</style>{% else %}<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>{% endif %}
+</head><body>
+<header><div class="wrap bar"><a class="brand" {% if not css %}href="/"{% endif %}><span class="logo">V</span> Vulnora</a>
+<span class="mute">Lucifer Tools · Developed by Foysal</span></div></header>
+<main class="wrap">{% block body %}{% endblock %}</main>
+</body></html>

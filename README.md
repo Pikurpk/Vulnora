@@ -11,6 +11,9 @@ Website security checks in one local dashboard. **Lucifer Tools**, developed by 
 | OWASP Checker | Findings grouped by OWASP Top 10:2025 with advice |
 | DNS & Domain | A, AAAA, CNAME, MX, NS, TXT, CAA, DNSKEY, SPF, DMARC |
 
+## Dashboard
+Security score and grade, live scan progress, scan history, severity filters, and reports as HTML, PDF (browser print) or JSON. History is stored locally in `reports/`.
+
 ## Run
     pip install -r requirements.txt
     python main.py                      # dashboard at http://127.0.0.1:5000

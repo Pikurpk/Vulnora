@@ -1,4 +1,6 @@
+import tempfile
 import threading
+import time
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import mock
@@ -63,6 +65,24 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(client.post("/", data={}).status_code, 403)
         r = client.post("/", data={"token": TOKEN, "modules": "vuln", "target": self.url})
         self.assertIn(b"authorized", r.data)
+
+    def test_web_scan_and_reports(self):
+        with tempfile.TemporaryDirectory() as folder:
+            app.config["REPORT_DIR"] = folder
+            client = app.test_client()
+            r = client.post("/", data={"token": TOKEN, "modules": ["vuln", "audit"],
+                                       "target": self.url, "authorized": "on"})
+            self.assertEqual(r.status_code, 302)
+            scan_id = r.location.rsplit("/", 1)[1]
+            for _ in range(100):
+                if client.get(f"/scan/{scan_id}/status").json["state"] != "running":
+                    break
+                time.sleep(0.1)
+            self.assertIn(b"Security Report", client.get(f"/report/{scan_id}").data)
+            self.assertIn(b"<style>", client.get(f"/report/{scan_id}.html").data)
+            self.assertIn(client.get(f"/report/{scan_id}.json").json["grade"], "ABCDF")
+            self.assertIn(self.url.encode(), client.get("/").data)
+            self.assertEqual(client.get("/report/not-valid").status_code, 404)
 
 
 if __name__ == "__main__":
