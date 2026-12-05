@@ -1,0 +1,43 @@
+"""Run the dashboard:  python main.py
+Command line:        python main.py https://your-website.com --authorized"""
+import argparse
+import json
+import sys
+
+from vulnora.scanner import MODULES, scan
+
+
+def main():
+    p = argparse.ArgumentParser(description="Vulnora - website security checks")
+    p.add_argument("target", nargs="?")
+    p.add_argument("--modules", nargs="+", choices=MODULES, default=list(MODULES))
+    p.add_argument("--pages", type=int, default=20)
+    p.add_argument("--json", metavar="FILE", help="save the report as JSON")
+    p.add_argument("--authorized", action="store_true", help="confirm you may test this site")
+    p.add_argument("--port", type=int, default=5000)
+    args = p.parse_args()
+    if not args.target:
+        from vulnora.web import app
+        print(f"Vulnora dashboard: http://127.0.0.1:{args.port}")
+        app.run(host="127.0.0.1", port=args.port)
+        return
+    if not args.authorized:
+        sys.exit("Add --authorized to confirm you own the site or have permission to test it.")
+    try:
+        report = scan(args.target, args.modules, max_pages=args.pages)
+    except ValueError as exc:
+        sys.exit(str(exc))
+    for e in report["errors"]:
+        print("ERROR:", e)
+    for f in report["findings"]:
+        print(f"[{f['severity'].upper():6}] {f['title']}\n         {f['url']}\n         Fix: {f['fix']}")
+    for r in report["owasp"]:
+        print(f"{r['code']}  {r['name']}: {r['status']}")
+    print(report["summary"])
+    if args.json:
+        with open(args.json, "w", encoding="utf-8") as fh:
+            json.dump(report, fh, indent=2)
+
+
+if __name__ == "__main__":
+    main()
