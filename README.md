@@ -86,7 +86,9 @@ Scan comparison is available in the dashboard.
 | **Likely** | Strong pattern match, worth checking soon |
 | **Needs review** | Possible risk that a person must verify |
 
-**Score** = 100 − 15 per high − 7 per medium − 2 per low. This is Vulnora's own simple measure, not an industry standard.
+Reports include a plain Bangla explanation for each finding. Failing links are tried twice.
+
+**Score** = 100 − 15 per high − 7 per medium − 2 per low, ignoring "Needs review" findings. This is Vulnora's own simple measure, not an industry standard.
 
 ---
 

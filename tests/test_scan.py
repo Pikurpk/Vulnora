@@ -5,7 +5,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import mock
 
-from vulnora import dnscheck, extra, ports, recon, verify
+from vulnora import bugs, crawler, dnscheck, extra, ports, recon, verify
 from vulnora.scanner import NotVerified, compare, scan
 from vulnora.web import TOKEN, app
 
@@ -77,6 +77,17 @@ class ScanTest(unittest.TestCase):
         item = lambda title: {"module": "m", "title": title, "url": "u"}
         diff = compare({"time": "t", "findings": [item("a")]}, {"findings": [item("b")]})
         self.assertEqual((diff["new"], diff["resolved"]), (["b"], ["a"]))
+
+    def test_accuracy(self):
+        found = bugs.check([], [("http://x/a", "s", "HTTP 403"), ("http://x/b", "s", "HTTP 404")], [])
+        self.assertEqual([(f.severity, f.confidence) for f in found],
+                         [("info", "Needs review"), ("medium", "Confirmed")])
+        client = mock.Mock(delay=0)
+        client.get.side_effect = [mock.Mock(status=503), mock.Mock(status=200)]
+        self.assertEqual(crawler.fetch(client, "http://x/").status, 200)
+        report = scan(self.url, delay=0)
+        self.assertGreater(report["needs_review"], 0)
+        self.assertEqual([f["title"] for f in report["findings"] if not f["bangla"]], [])
 
     def test_new_tools(self):
         port = self.server.server_port

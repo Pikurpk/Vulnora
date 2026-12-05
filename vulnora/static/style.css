@@ -48,6 +48,7 @@ progress::-webkit-progress-bar{background:#05080a}progress::-webkit-progress-val
 .tag{border-radius:5px;padding:2px 8px;font:800 11px var(--mono);text-transform:uppercase;color:#05080a;background:var(--info)}
 .tag.high{background:var(--high)}.tag.medium{background:var(--medium)}.tag.low{background:var(--low)}
 .fix{margin-top:10px;background:#05080a;border-radius:8px;padding:10px}[hidden]{display:none!important}
+.bangla{font-family:"Noto Sans Bengali","Nirmala UI",Vrinda,sans-serif;font-size:16px}
 .export aside{flex-direction:row;justify-content:space-between;align-items:center;flex-wrap:wrap}.export footer{margin:0}
 @media (max-width:800px){.app aside{position:static;width:auto}.app main{margin-left:0}main{padding:16px}nav{flex-direction:row;overflow-x:auto}nav p,.app footer{display:none}aside{border-right:0;border-bottom:1px solid var(--line)}}
 @media print{:root{--bg:#fff;--side:#fff;--card:#fff;--line:#d5dbe0;--text:#111;--mute:#4b5a61;--acc:#067a47}aside nav,.actions,.filters{display:none}.app aside{position:static;width:auto}.app main{margin:0}.fix{background:#f3f5f6}.finding{break-inside:avoid}.finding[hidden]{display:block!important}*{print-color-adjust:exact}}

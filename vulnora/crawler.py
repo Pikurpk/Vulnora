@@ -1,3 +1,4 @@
+import time
 from urllib.parse import urldefrag, urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
 
@@ -6,6 +7,7 @@ from bs4 import BeautifulSoup
 
 from .core import USER_AGENT, same_site
 
+RECHECK = (408, 425, 429, 500, 502, 503, 504)
 SKIP_WORDS = ("logout", "signout", "delete", "remove", "unsubscribe")
 
 
@@ -33,6 +35,18 @@ def load_robots(client, base):
     return robots
 
 
+def fetch(client, url):
+    """Try a failing address a second time so a short glitch is not reported as broken."""
+    try:
+        page = client.get(url)
+        if page.status not in RECHECK:
+            return page
+    except requests.RequestException:
+        pass
+    time.sleep(min(client.delay * 5, 2))
+    return client.get(url)
+
+
 def crawl(client, start, max_pages=20, max_links=100):
     """Returns (pages, broken, redirects). Only same-host pages are crawled."""
     first = client.get(start)
@@ -48,7 +62,7 @@ def crawl(client, start, max_pages=20, max_links=100):
         url, source = queue.pop(0)
         checked += 1
         try:
-            page = first if url == first.url else client.get(url)
+            page = first if url == first.url else fetch(client, url)
         except requests.RequestException as exc:
             broken.append((url, source, type(exc).__name__))
             continue

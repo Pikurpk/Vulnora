@@ -11,9 +11,10 @@
 {% if not css %}<div class="actions"><a class="btn" href="/report/{{ scan_id }}.html">Download report (HTML)</a><button class="btn alt" id="print">Save as PDF</button><a class="btn alt" href="/report/{{ scan_id }}.json">JSON</a></div>
 <div class="filters"><button class="chip on" data-filter="all">All</button>{% for sev in report.summary %}<button class="chip" data-filter="{{ sev }}">{{ sev }}</button>{% endfor %}</div>{% endif %}
 {% for e in report.errors %}<div class="card err">{{ e }}</div>{% endfor %}
-{% set top = report.findings|selectattr("severity","in",["high","medium"])|list %}
+{% set top = report.findings|selectattr("severity","in",["high","medium"])|rejectattr("confidence","equalto","Needs review")|list %}
 <div class="card"><h2>Executive summary</h2>
 <p>{% if report.errors %}The scan was incomplete, so no overall rating is given.{% else %}Overall risk: <b>{{ "High" if report.summary.high else "Moderate" if report.summary.medium else "Low" }}</b>. {{ report.summary.high }} high and {{ report.summary.medium }} medium finding(s).{% endif %}</p>
+{% if report.needs_review is defined %}<p class="mute">{{ report.needs_review }} finding(s) need manual checking and are not counted in the score.</p>{% endif %}
 {% if top %}<b>Fix these first</b><ol>{% for f in top[:5] %}<li>{{ f.title }}: {{ f.fix }}</li>{% endfor %}</ol>{% endif %}</div>
 {% if report.changes %}<div class="card"><h2>Changes since last scan</h2><div class="mute">Compared with {{ report.changes.previous_time }} (score {{ report.changes.previous_score }})</div>
 <p><b>New: {{ report.changes.new|length }}</b></p><ul>{% for t in report.changes.new %}<li class="warn">{{ t }}</li>{% endfor %}</ul>
@@ -21,7 +22,7 @@
 <h2>Findings</h2>
 {% for f in report.findings %}<article class="card finding {{ f.severity }}" data-sev="{{ f.severity }}"><span class="tag {{ f.severity }}">{{ f.severity }}</span> <b>{{ f.title }}</b>
 <div class="mute">{{ f.module }}{% if f.owasp %} · OWASP {{ f.owasp }}:2025{% endif %}{% if f.affected > 1 %} · {{ f.affected }} pages{% endif %}{% if f.confidence %} · {{ f.confidence }}{% endif %}</div>
-<p>{{ f.detail }}</p><div class="mute">{{ f.url }}</div>{% if f.evidence %}<div class="mute">Evidence: {{ f.evidence }}</div>{% endif %}<div class="fix"><b>Recommended fix:</b> {{ f.fix }}</div></article>
+{% if f.bangla %}<p class="bangla" lang="bn"><b>সহজ ভাষায়:</b> {{ f.bangla }}</p>{% endif %}<p>{{ f.detail }}</p><div class="mute">{{ f.url }}</div>{% if f.evidence %}<div class="mute">Evidence: {{ f.evidence }}</div>{% endif %}<div class="fix"><b>Recommended fix:</b> {{ f.fix }}</div></article>
 {% else %}<p class="mute">No findings recorded.</p>{% endfor %}
 {% if report.owasp %}<div class="card"><h2>OWASP Top 10:2025</h2><table>{% for r in report.owasp %}<tr><td>{{ r.code }}</td><td>{{ r.name }}<div class="mute">{{ r.advice }}</div></td><td class="{{ 'warn' if r.count else 'mute' }}">{{ r.status }}</td></tr>{% endfor %}</table></div>{% endif %}
 {% if report.dns_records %}<div class="card"><h2>DNS records</h2><table>{% for t, vals in report.dns_records.items() %}<tr><td>{{ t }}</td><td>{% for v in vals %}<div>{{ v }}</div>{% endfor %}</td></tr>{% endfor %}</table></div>{% endif %}

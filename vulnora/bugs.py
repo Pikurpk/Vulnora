@@ -10,9 +10,15 @@ M = "Bug Hunter"
 def check(pages, broken, redirects):
     found = []
     for url, source, reason in broken:
-        title = "Missing page (404)" if reason == "HTTP 404" else f"Broken link ({reason})"
-        found.append(Finding(M, "medium", title, f"Linked from: {source}",
-                             "Fix or remove the link, or restore the page.", url))
+        if reason in ("HTTP 404", "HTTP 410") or reason.startswith("HTTP 5"):
+            title = "Missing page (404)" if reason == "HTTP 404" else f"Broken link ({reason})"
+            found.append(Finding(M, "medium", title, f"Linked from: {source}",
+                                 "Fix or remove the link, or restore the page.", url,
+                                 evidence=f"Server answered {reason}"))
+        else:
+            # Bot protection, logins and timeouts do not prove that a link is broken.
+            found.append(Finding(M, "info", f"Link could not be verified ({reason})", f"Linked from: {source}",
+                                 "Open the link in a browser to check it.", url, confidence="Needs review"))
     for start, end, hops in redirects:
         if start.startswith("https://") and end.startswith("http://"):
             found.append(Finding(M, "high", "Redirect downgrades HTTPS to HTTP", f"Ends at {end}",

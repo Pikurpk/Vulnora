@@ -5,6 +5,7 @@ from urllib.parse import urlsplit
 import requests
 
 from . import audit, bugs, dnscheck, extra, owasp, ports, recon, verify, vuln
+from .bangla import explain
 from .core import SEVERITIES, Client, Finding, normalize_url
 from .crawler import crawl
 
@@ -100,7 +101,9 @@ def scan(target, modules=tuple(MODULES), max_pages=20, delay=0.2, progress=lambd
     ordered = sorted(grouped.values(), key=lambda g: SEVERITIES.index(g[0].severity))
     unique = [g[0] for g in ordered]
     summary = {s: sum(f.severity == s for f in unique) for s in SEVERITIES}
-    value, grade = (None, "-") if errors else score(summary)
+    # Unproven findings are listed but do not lower the score.
+    proven = [f for f in unique if f.confidence != "Needs review"]
+    value, grade = (None, "-") if errors else score({s: sum(f.severity == s for f in proven) for s in SEVERITIES})
     progress(100, "Done")
     return {
         "score": value,
@@ -112,7 +115,8 @@ def scan(target, modules=tuple(MODULES), max_pages=20, delay=0.2, progress=lambd
         "pages_scanned": len(pages),
         "errors": errors,
         "summary": summary,
-        "findings": [{**g[0].to_dict(), "affected": len(g[1])} for g in ordered],
+        "needs_review": len(unique) - len(proven),
+        "findings": [{**g[0].to_dict(), "affected": len(g[1]), "bangla": explain(g[0].title)} for g in ordered],
         "owasp": owasp.summarize(unique) if needs_all and pages else [],
         "dns_records": records,
     }
