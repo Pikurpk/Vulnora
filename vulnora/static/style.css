@@ -58,3 +58,4 @@ progress::-webkit-progress-bar{background:#000}progress::-webkit-progress-value{
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{body{background-image:none}body::after{display:none}h1,h2,.brand{text-shadow:none}:root{--bg:#fff;--card:#fff;--line:#d5dbe5;--text:#111827;--mute:#4b5563}.actions,.filters{display:none}.finding{break-inside:avoid}.finding[hidden]{display:block!important}*{print-color-adjust:exact}}
+.terminal.short{min-height:0}

@@ -1,29 +1,115 @@
-# Vulnora
+<div align="center">
 
-Website security checks in one local dashboard. **Lucifer Tools**, developed by Foysal.
+# 🛡️ VULNORA
 
-## Modules
-| Module | Checks |
+**Website security assessment toolkit**
+
+`Python 3.10+` · `Flask` · `Non-destructive` · `OWASP Top 10:2025`
+
+*Lucifer Tools · Developed by Foysal*
+
+![Vulnora dashboard](docs/dashboard.png)
+
+</div>
+
+---
+
+## ✨ Features
+
+| Module | What it checks |
 |---|---|
-| Vulnerability Scanner | Signs of SQL injection, XSS, CSRF and misconfiguration |
-| Security Audit | TLS certificate, HTTPS, security headers, cookies, script integrity |
-| Bug Hunter | Broken links, 404s, mixed content, redirect problems |
-| OWASP Checker | Findings grouped by OWASP Top 10:2025 with advice |
-| DNS & Domain | A, AAAA, CNAME, MX, NS, TXT, CAA, DNSKEY, SPF, DMARC |
+| 🔍 **Vulnerability Scanner** | Signs of SQL injection, XSS and CSRF, debug leaks, directory listing, outdated JavaScript libraries |
+| 🔐 **Security Audit** | TLS certificate, HTTPS, security headers, cookies, script integrity, public `.env` / `.git`, `security.txt` |
+| 🐞 **Bug Hunter** | Broken links, 404 pages, mixed content (including iframe and media), redirect problems |
+| 📋 **OWASP Checker** | Findings grouped by OWASP Top 10:2025 with advice |
+| 🌐 **DNS & Domain** | DNS records, SPF, DMARC, CAA, DNSSEC, domain expiry (RDAP) |
 
-## Dashboard
-Security score and grade, live scan progress, scan history, severity filters, and reports as HTML, PDF (browser print) or JSON. History is stored locally in `reports/`.
+**Reporting:** score and grade · executive summary · confidence and evidence · comparison with the last scan · HTML, PDF and JSON export
 
-## Run
-    pip install -r requirements.txt
-    python main.py                      # dashboard at http://127.0.0.1:5000
-    python main.py https://your-site.com --authorized --json report.json
+---
 
-## Test
-    python -m unittest discover tests
+## 🚀 Quick start
 
-## Limits
-- Checks are passive: only GET requests, no attack payloads, no form submission.
-- Findings are indicators and need manual verification. A clean report does not prove a site is secure.
-- JavaScript-rendered pages and pages behind login are not covered.
-- Only scan websites you own or have written permission to test.
+```bash
+git clone https://github.com/Pikurpk/Vulnora.git
+cd Vulnora
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python main.py
+```
+
+Open **http://127.0.0.1:5000**
+
+---
+
+## ✅ Verify your domain
+
+Public websites can be scanned only after you prove control of them. Start a scan and Vulnora shows your token. Use **one** method:
+
+| Method | What to add |
+|---|---|
+| DNS | TXT record `_vulnora.your-domain.com` with the token |
+| File | `https://your-domain.com/.well-known/vulnora-verify.txt` containing the token |
+
+Local and private network addresses do not need verification. The token is derived from `.vulnora-key`, created on first use. Keep that file private.
+
+---
+
+## 💻 Command line
+
+```bash
+python main.py https://your-domain.com --authorized
+python main.py https://your-domain.com --authorized --modules audit dns --json report.json
+python main.py https://your-domain.com --authorized --pages 50 --delay 1
+```
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--modules` | `vuln` `audit` `bugs` `owasp` `dns` | all |
+| `--pages` | Maximum pages to crawl | 20 |
+| `--delay` | Seconds between requests | 0.2 |
+| `--json` | Save the report to a file | off |
+
+Scan comparison is available in the dashboard.
+
+---
+
+## 📊 Reading the report
+
+| Confidence | Meaning |
+|---|---|
+| **Confirmed** | Directly observed in a response or record |
+| **Likely** | Strong pattern match, worth checking soon |
+| **Needs review** | Possible risk that a person must verify |
+
+**Score** = 100 − 15 per high − 7 per medium − 2 per low. This is Vulnora's own simple measure, not an industry standard.
+
+---
+
+## 🧱 Project layout
+
+```
+main.py              entry point (dashboard and CLI)
+vulnora/
+  scanner.py         runs modules, scoring, comparison
+  verify.py          domain ownership proof
+  crawler.py         same-site crawler, respects robots.txt
+  vuln.py audit.py bugs.py owasp.py dnscheck.py extra.py
+  web.py             Flask dashboard
+tests/               automated tests
+```
+
+```bash
+python -m unittest discover tests
+```
+
+---
+
+## ⚠️ Limits and responsible use
+
+- Sends GET requests only. No attack payloads and no form submission.
+- Findings are indicators. A clean report does not prove a site is secure.
+- JavaScript-rendered content and pages behind login are not covered.
+- OWASP A03 is only partly covered; A06 and A09 need manual review.
+- Scan only systems you own or have written permission to test.

@@ -75,7 +75,7 @@ def check_page(page):
             "Set: Strict-Transport-Security: max-age=31536000", "A04")
     for name, sev, fix in HEADERS:
         if name not in page.headers:
-            add(sev, f"Missing {name}", "Header not present.", fix)
+            add(sev, f"Missing {name}", f"{name} header not present in the response.", fix)
     csp = page.headers.get("Content-Security-Policy", "")
     if "X-Frame-Options" not in page.headers and "frame-ancestors" not in csp:
         add("medium", "No clickjacking protection", "The page can be framed by other sites.",

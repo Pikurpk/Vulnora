@@ -4,7 +4,9 @@ import argparse
 import json
 import sys
 
-from vulnora.scanner import MODULES, scan
+from vulnora import verify
+from vulnora.core import normalize_url
+from vulnora.scanner import MODULES, NotVerified, scan
 
 
 def main():
@@ -14,6 +16,7 @@ def main():
     p.add_argument("--pages", type=int, default=20)
     p.add_argument("--json", metavar="FILE", help="save the report as JSON")
     p.add_argument("--authorized", action="store_true", help="confirm you may test this site")
+    p.add_argument("--delay", type=float, default=0.2, help="seconds between requests")
     p.add_argument("--port", type=int, default=5000)
     args = p.parse_args()
     if not args.target:
@@ -24,13 +27,17 @@ def main():
     if not args.authorized:
         sys.exit("Add --authorized to confirm you own the site or have permission to test it.")
     try:
-        report = scan(args.target, args.modules, max_pages=args.pages)
+        report = scan(args.target, args.modules, max_pages=args.pages, delay=max(args.delay, 0.1))
+    except NotVerified:
+        info = verify.instructions(normalize_url(args.target))
+        sys.exit(f"Verify ownership first, using one of:\n  DNS TXT  {info['dns_name']} = {info['token']}\n"
+                 f"  File     {info['file_url']} containing {info['token']}")
     except ValueError as exc:
         sys.exit(str(exc))
     for e in report["errors"]:
         print("ERROR:", e)
     for f in report["findings"]:
-        print(f"[{f['severity'].upper():6}] {f['title']}\n         {f['url']}\n         Fix: {f['fix']}")
+        print(f"[{f['severity'].upper():6}] {f['title']} ({f['confidence']})\n         {f['url']}\n         Fix: {f['fix']}")
     for r in report["owasp"]:
         print(f"{r['code']}  {r['name']}: {r['status']}")
     print(report["summary"])

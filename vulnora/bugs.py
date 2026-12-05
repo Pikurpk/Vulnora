@@ -1,4 +1,6 @@
 """Broken links, missing pages, mixed content and redirect problems."""
+from bs4 import BeautifulSoup
+
 from .core import Finding
 from .crawler import extract_links
 
@@ -26,4 +28,8 @@ def check(pages, broken, redirects):
                 active = tag in ("script", "link")
                 found.append(Finding(M, "high" if active else "low", "Mixed content", link,
                                      "Load this resource over HTTPS.", page.url, "A04"))
+        for node in BeautifulSoup(page.text, "html.parser").find_all(["iframe", "video", "audio", "source"], src=True):
+            if node["src"].startswith("http://"):
+                found.append(Finding(M, "high" if node.name == "iframe" else "low", "Mixed content",
+                                     node["src"], "Load this resource over HTTPS.", page.url, "A04"))
     return found

@@ -6,7 +6,9 @@ from pathlib import Path
 
 from flask import Flask, Response, abort, jsonify, redirect, render_template, request, url_for
 
-from .scanner import MODULES, scan
+from . import verify
+from .core import normalize_url
+from .scanner import MODULES, compare, scan
 
 app = Flask(__name__)
 app.config["TRUSTED_HOSTS"] = ["127.0.0.1", "localhost"]
@@ -35,18 +37,26 @@ def load(scan_id):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def history(limit=10):
-    files = sorted(Path(app.config["REPORT_DIR"]).glob("*.json"),
+def history(limit=10, folder=None):
+    files = sorted(Path(folder or app.config["REPORT_DIR"]).glob("*.json"),
                    key=lambda p: p.stat().st_mtime, reverse=True)
     return [(p.stem, json.loads(p.read_text(encoding="utf-8"))) for p in files[:limit]]
 
 
-def run_job(scan_id, path, target, modules, pages):
+def previous_report(report, folder):
+    for _, old in history(limit=None, folder=folder):
+        if (old["target"], old.get("modules")) == (report["target"], report["modules"]) and not old["errors"]:
+            return old
+
+
+def run_job(scan_id, path, target, modules, pages, delay):
     job = jobs[scan_id]
     try:
-        report = scan(target, modules, max_pages=pages,
+        report = scan(target, modules, max_pages=pages, delay=delay,
                       progress=lambda pct, step: job.update(percent=pct, step=step))
         path.parent.mkdir(parents=True, exist_ok=True)
+        old = previous_report(report, path.parent)
+        report["changes"] = compare(old, report) if old and not report["errors"] else None
         path.write_text(json.dumps(report, indent=2), encoding="utf-8")
         job["state"] = "done"
     except Exception as exc:  # show the failure in the UI instead of losing the thread
@@ -56,7 +66,7 @@ def run_job(scan_id, path, target, modules, pages):
 
 @app.route("/", methods=["GET", "POST"])
 def index():
-    error, selected = None, list(MODULES)
+    error, proof, selected = None, None, list(MODULES)
     if request.method == "POST":
         if not secrets.compare_digest(request.form.get("token", ""), TOKEN):
             abort(403)
@@ -68,18 +78,21 @@ def index():
             error = "Select at least one module."
         else:
             try:
-                from .core import normalize_url
                 target = normalize_url(target)
                 pages = min(max(int(request.form.get("pages", 20)), 1), 100)
+                delay = min(max(float(request.form.get("delay", 0.2)), 0.1), 5.0)
             except ValueError as exc:
                 error = str(exc)
             else:
+                if not verify.is_verified(target):
+                    proof = verify.instructions(target)
+            if not error and not proof:
                 scan_id = secrets.token_hex(6)
                 jobs[scan_id] = {"state": "running", "percent": 0, "step": "Starting", "target": target}
                 threading.Thread(target=run_job, daemon=True,
-                                 args=(scan_id, report_path(scan_id), target, selected, pages)).start()
+                                 args=(scan_id, report_path(scan_id), target, selected, pages, delay)).start()
                 return redirect(url_for("progress", scan_id=scan_id))
-    return render_template("index.html", modules=MODULES, selected=selected, error=error,
+    return render_template("index.html", modules=MODULES, selected=selected, error=error, proof=proof,
                            token=TOKEN, target=request.form.get("target", ""), history=history())
 
 

@@ -1,7 +1,10 @@
 from urllib.parse import urldefrag, urljoin, urlsplit
+from urllib.robotparser import RobotFileParser
 
 import requests
 from bs4 import BeautifulSoup
+
+from .core import USER_AGENT, same_site
 
 SKIP_WORDS = ("logout", "signout", "delete", "remove", "unsubscribe")
 
@@ -20,10 +23,24 @@ def extract_links(page):
     return soup, links
 
 
+def load_robots(client, base):
+    robots = RobotFileParser()
+    try:
+        page = client.get(urljoin(base, "/robots.txt"))
+        robots.parse(page.text.splitlines() if page.status == 200 else [])
+    except requests.RequestException:
+        robots.parse([])
+    return robots
+
+
 def crawl(client, start, max_pages=20, max_links=100):
     """Returns (pages, broken, redirects). Only same-host pages are crawled."""
     first = client.get(start)
+    if not same_site(urlsplit(start).hostname, urlsplit(first.url).hostname):
+        raise requests.RequestException(
+            f"The site redirects to another domain ({urlsplit(first.url).hostname}). Verify and scan it directly.")
     host = urlsplit(first.url).netloc
+    robots = load_robots(client, first.url)
     pages, broken, redirects = [], [], []
     queue, seen = [(first.url, "start")], {first.url}
     checked = 0
@@ -48,6 +65,8 @@ def crawl(client, start, max_pages=20, max_links=100):
         soup, links = extract_links(page)
         pages.append(page)
         for _, link in links:
+            if urlsplit(link).netloc == host and not robots.can_fetch(USER_AGENT, link):
+                continue
             if link not in seen and not any(w in link.lower() for w in SKIP_WORDS):
                 seen.add(link)
                 queue.append((link, page.url))

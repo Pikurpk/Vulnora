@@ -5,8 +5,8 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import mock
 
-from vulnora import dnscheck
-from vulnora.scanner import scan
+from vulnora import dnscheck, extra, verify
+from vulnora.scanner import NotVerified, compare, scan
 from vulnora.web import TOKEN, app
 
 HOME = b"""<html><body><a href="/missing">x</a><a href="/db">db</a><a href="/r1">r</a>
@@ -52,6 +52,31 @@ class ScanTest(unittest.TestCase):
             self.assertIn(expected, titles)
         self.assertEqual(len(report["owasp"]), 10)
         self.assertEqual(report["errors"], [])
+
+    def test_public_target_needs_verification(self):
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch.object(verify, "KEY_FILE", verify.Path(folder) / "key"), \
+                mock.patch.object(verify, "is_local_host", return_value=False), \
+                mock.patch.object(verify.Client, "get", side_effect=verify.requests.ConnectionError):
+            with mock.patch.object(verify, "query", return_value=[]):
+                with self.assertRaises(NotVerified):
+                    scan("https://example.com")
+            token = verify.token_for("example.com")
+            with mock.patch.object(verify, "query", return_value=[token]):
+                self.assertTrue(verify.is_verified("https://example.com"))
+            self.assertNotEqual(token, verify.token_for("example.org"))
+
+    def test_libraries_expiry_and_compare(self):
+        page = mock.Mock(url="http://x/", text='<script src="/js/jquery-1.12.4.min.js"></script>')
+        self.assertEqual(extra.check_libraries([page])[0].title, "Outdated jQuery 1.12.4")
+        reply = mock.Mock()
+        reply.json.return_value = {"events": [{"eventAction": "expiration", "eventDate": "2027-01-10T00:00:00Z"}]}
+        with mock.patch.object(extra.requests, "get", return_value=reply):
+            f = extra.check_expiry("example.com", now=extra.datetime(2027, 1, 1, tzinfo=extra.timezone.utc))[0]
+        self.assertEqual(f.severity, "high")
+        item = lambda title: {"module": "m", "title": title, "url": "u"}
+        diff = compare({"time": "t", "findings": [item("a")]}, {"findings": [item("b")]})
+        self.assertEqual((diff["new"], diff["resolved"]), (["b"], ["a"]))
 
     def test_dns_rules(self):
         data = {("example.com", "NS"): ["a.", "b."], ("example.com", "TXT"): ["v=spf1 +all"]}

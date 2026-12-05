@@ -20,17 +20,20 @@ CSRF_NAMES = re.compile(r"csrf|xsrf|authenticity|requestverificationtoken|^_toke
 def check(pages):
     found = []
     for page in pages:
-        def add(sev, title, detail, fix, owasp):
-            found.append(Finding(M, sev, title, detail, fix, page.url, owasp))
+        def add(sev, title, detail, fix, owasp, confidence="Needs review", evidence=""):
+            found.append(Finding(M, sev, title, detail, fix, page.url, owasp, confidence, evidence))
 
-        if SQL_ERRORS.search(page.text):
+        sql, trace = SQL_ERRORS.search(page.text), DEBUG_TRACES.search(page.text)
+        if sql:
             add("high", "Database error message exposed (possible SQL injection risk)",
                 "The page shows text that looks like a database error.",
-                "Use parameterized queries and show a generic error page.", "A05")
-        if DEBUG_TRACES.search(page.text):
+                "Use parameterized queries and show a generic error page.", "A05",
+                "Likely", f"Matched text: {sql.group(0)[:80]}")
+        if trace:
             add("high", "Debug output or stack trace exposed",
                 "Internal code details are visible to visitors.",
-                "Turn off debug mode in production.", "A10")
+                "Turn off debug mode in production.", "A10", "Likely",
+                f"Matched text: {trace.group(0)[:80]}")
 
         soup = BeautifulSoup(page.text, "html.parser")
         for script in soup.find_all("script"):
@@ -62,7 +65,8 @@ def check(pages):
                         "Passwords can end up in URLs and logs.", "Use POST over HTTPS.", "A07")
                 if page.url.startswith("http://") or action.startswith("http://"):
                     add("high", "Password sent without HTTPS", f"Form action: {action}",
-                        "Serve the page and the form action over HTTPS.", "A04")
+                        "Serve the page and the form action over HTTPS.", "A04", "Confirmed",
+                        "Password input found on an HTTP page or form action")
 
         if re.search(r"<title>\s*Index of /", page.text, re.I):
             add("medium", "Directory listing enabled", "Folder contents are browsable.",

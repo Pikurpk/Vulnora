@@ -1,9 +1,10 @@
+import re
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 import requests
 
-from . import audit, bugs, dnscheck, owasp, vuln
+from . import audit, bugs, dnscheck, extra, owasp, verify, vuln
 from .core import SEVERITIES, Client, Finding, normalize_url
 from .crawler import crawl
 
@@ -17,8 +18,30 @@ def score(summary):
     return value, grade
 
 
+class NotVerified(ValueError):
+    pass
+
+
+def finding_key(f):
+    title = re.sub(r"\d+ days", "N days", f["title"])
+    return (f["module"], title, f["url"] if f["module"] == "Bug Hunter" else "")
+
+
+def compare(old, new):
+    """What changed since an earlier report of the same target."""
+    before = {finding_key(f): f for f in old["findings"]}
+    after = {finding_key(f): f for f in new["findings"]}
+    return {"previous_time": old["time"],
+            "previous_score": old.get("score"),
+            "new": [after[k]["title"] for k in after.keys() - before.keys()],
+            "resolved": [before[k]["title"] for k in before.keys() - after.keys()]}
+
+
 def scan(target, modules=tuple(MODULES), max_pages=20, delay=0.2, progress=lambda pct, step: None):
     url = normalize_url(target)
+    progress(2, "Verifying ownership")
+    if not verify.is_verified(url):
+        raise NotVerified("Domain ownership is not verified")
     wanted = set(modules)
     needs_all = "owasp" in wanted
     run = lambda key: needs_all or key in wanted
@@ -37,9 +60,10 @@ def scan(target, modules=tuple(MODULES), max_pages=20, delay=0.2, progress=lambd
         else:
             progress(65, "Analyzing pages")
             if run("vuln"):
-                findings += vuln.check(pages)
+                findings += vuln.check(pages) + extra.check_libraries(pages)
             if run("audit"):
                 findings += audit.check_https_redirect(client, url)
+                findings += extra.check_files(client, pages[0].url)
                 for page in pages:
                     findings += audit.check_page(page)
             if run("bugs"):
@@ -48,6 +72,8 @@ def scan(target, modules=tuple(MODULES), max_pages=20, delay=0.2, progress=lambd
     if run("dns"):
         records, dns_findings = dnscheck.check(urlsplit(url).hostname)
         findings += dns_findings
+        if records.get("NS"):
+            findings += extra.check_expiry(dnscheck.find_zone(urlsplit(url).hostname))
 
     # Report each site-wide issue once, with a count of affected pages.
     grouped = {}
@@ -63,6 +89,8 @@ def scan(target, modules=tuple(MODULES), max_pages=20, delay=0.2, progress=lambd
         "score": value,
         "grade": grade,
         "target": url,
+        "modules": sorted(wanted),
+        "max_pages": max_pages,
         "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "pages_scanned": len(pages),
         "errors": errors,

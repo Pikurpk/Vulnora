@@ -7,7 +7,7 @@ from urllib.parse import urljoin, urlsplit
 import requests
 
 SEVERITIES = ["high", "medium", "low", "info"]
-USER_AGENT = "Vulnora/1.0 (authorized security check)"
+USER_AGENT = "Vulnora/2.0 (authorized security check)"
 MAX_BYTES = 2_000_000
 
 
@@ -20,6 +20,8 @@ class Finding:
     fix: str
     url: str
     owasp: str = ""
+    confidence: str = "Confirmed"
+    evidence: str = ""
 
     def to_dict(self):
         return asdict(self)
@@ -43,6 +45,19 @@ def is_private_host(host):
     return any(not ipaddress.ip_address(i[4][0].split("%")[0]).is_global for i in infos)
 
 
+def is_local_host(host):
+    """True only if every address of the host is non-public."""
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except (OSError, UnicodeError):
+        return False
+    return all(not ipaddress.ip_address(i[4][0].split("%")[0]).is_global for i in infos)
+
+
+def same_site(a, b):
+    return (a or "").lower().removeprefix("www.") == (b or "").lower().removeprefix("www.")
+
+
 @dataclass
 class Page:
     url: str
@@ -60,11 +75,11 @@ class Client:
         self.delay = delay
         self.timeout = timeout
         # A public target must not be able to bounce the scanner into a private network.
-        self.allow_private = is_private_host(urlsplit(target).hostname)
+        self.allow_private = is_local_host(urlsplit(target).hostname)
         self.session = requests.Session()
         self.session.headers["User-Agent"] = USER_AGENT
 
-    def get(self, url, max_redirects=8):
+    def get(self, url, max_redirects=8, read_any=False):
         chain, cookies = [], []
         for _ in range(max_redirects + 1):
             if not self.allow_private and is_private_host(urlsplit(url).hostname):
@@ -80,7 +95,7 @@ class Client:
                         raise requests.RequestException("Redirect to unsupported scheme")
                     continue
                 body = b""
-                if "text" in r.headers.get("Content-Type", ""):
+                if read_any or "text" in r.headers.get("Content-Type", ""):
                     for chunk in r.iter_content(65536):
                         body += chunk
                         if len(body) >= MAX_BYTES:
