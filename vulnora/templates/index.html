@@ -1,18 +1,18 @@
 {% extends "base.html" %}
 {% block body %}
-<section class="hero"><h1>Website Security Assessment</h1>
+<section class="hero"><pre class="banner" aria-hidden="true">[ SYSTEM ONLINE ]  [ 5 MODULES LOADED ]  [ MODE: SAFE ]</pre><h1>Website Security Assessment</h1>
 <p class="mute">Non-destructive checks for web security, TLS, broken pages, OWASP Top 10:2025 and DNS.</p></section>
 {% if error %}<div class="card err">{{ error }}</div>{% endif %}
 <form method="post" class="card">
 <input type="hidden" name="token" value="{{ token }}">
-<div class="row"><input type="text" name="target" placeholder="https://your-website.com" value="{{ target }}" required aria-label="Website address"><button>Start scan</button></div>
+<div class="row"><input type="text" name="target" placeholder="https://your-website.com" value="{{ target }}" required aria-label="Website address"><button>&#9654; Start scan</button></div>
 <div class="modules">{% set about = {"vuln":"SQLi, XSS, CSRF indicators","audit":"TLS, headers, cookies","bugs":"Broken links, redirects","owasp":"Top 10:2025 mapping","dns":"Records, SPF, DMARC"} %}
 {% for key, name in modules.items() %}<label class="module"><input type="checkbox" name="modules" value="{{ key }}" {% if key in selected %}checked{% endif %}><b>{{ name }}</b><small>{{ about[key] }}</small></label>{% endfor %}</div>
 <div class="options"><label>Max pages <input type="number" name="pages" value="20" min="1" max="100"></label>
 <label><input type="checkbox" name="authorized" required> I own this website or have written permission to test it</label></div>
 </form>
 <div class="card"><h2>Recent scans</h2>
-{% if history %}<table><tr><th>Target</th><th>Date (UTC)</th><th>Score</th><th>High</th><th>Medium</th></tr>
-{% for id, r in history %}<tr><td><a href="/report/{{ id }}">{{ r.target }}</a></td><td>{{ r.time[:16]|replace("T"," ") }}</td><td><span class="grade g{{ r.grade }}">{{ r.grade }}</span> {{ r.score if r.score is not none else "n/a" }}</td><td>{{ r.summary.high }}</td><td>{{ r.summary.medium }}</td></tr>{% endfor %}</table>
+{% if history %}<div class="scroll"><table><tr><th>Target</th><th>Date (UTC)</th><th>Score</th><th>High</th><th>Medium</th></tr>
+{% for id, r in history %}<tr><td><a href="/report/{{ id }}">{{ r.target }}</a></td><td>{{ r.time[:16]|replace("T"," ") }}</td><td><span class="grade g{{ r.grade }}">{{ r.grade }}</span> {{ r.score if r.score is not none else "n/a" }}</td><td>{{ r.summary.high }}</td><td>{{ r.summary.medium }}</td></tr>{% endfor %}</table></div>
 {% else %}<p class="mute">No scans yet.</p>{% endif %}</div>
 {% endblock %}

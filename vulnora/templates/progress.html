@@ -2,5 +2,5 @@
 {% block body %}
 <div class="card center" id="job" data-id="{{ scan_id }}"><h2>Scanning {{ job.target }}</h2>
 <progress id="bar" max="100" value="{{ job.percent }}"></progress>
-<p id="step" class="mute">{{ job.step }}</p><noscript>Refresh <a href="/report/{{ scan_id }}">the report page</a> in a moment.</noscript></div>
+<p id="step" class="mute">{{ job.step }}</p><div id="log" class="terminal" aria-live="polite">$ vulnora --scan</div><noscript>Refresh <a href="/report/{{ scan_id }}">the report page</a> in a moment.</noscript></div>
 {% endblock %}
