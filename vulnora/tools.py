@@ -12,4 +12,10 @@ TOOLS = {
               "checks": ["Top 10 status table", "Issue count per category", "Fix advice"]},
     "dns": {"name": "DNS & Domain", "code": "DN", "tag": "Inspect domain and email security",
             "checks": ["DNS records", "SPF and DMARC", "CAA and DNSSEC", "Domain expiry"]},
+    "ports": {"name": "Port Scanner", "code": "PS", "tag": "See which common ports are open",
+              "checks": ["26 common TCP ports", "Risky database and remote ports", "Needs token file on server"]},
+    "subs": {"name": "Subdomain Finder", "code": "SF", "tag": "List subdomains from public certificate logs",
+             "checks": ["Certificate transparency", "Forgotten test hosts"]},
+    "tech": {"name": "Technology Detector", "code": "TD", "tag": "Identify what the site is built with",
+             "checks": ["CMS and framework", "Web server and CDN", "JavaScript libraries"]},
 }

@@ -4,12 +4,13 @@ from urllib.parse import urlsplit
 
 import requests
 
-from . import audit, bugs, dnscheck, extra, owasp, verify, vuln
+from . import audit, bugs, dnscheck, extra, owasp, ports, recon, verify, vuln
 from .core import SEVERITIES, Client, Finding, normalize_url
 from .crawler import crawl
 
 MODULES = {"vuln": "Vulnerability Scanner", "audit": "Security Audit", "bugs": "Bug Hunter",
-           "owasp": "OWASP Checker", "dns": "DNS & Domain"}
+           "owasp": "OWASP Checker", "dns": "DNS & Domain", "ports": "Port Scanner",
+           "subs": "Subdomain Finder", "tech": "Technology Detector"}
 
 
 def score(summary):
@@ -50,7 +51,7 @@ def scan(target, modules=tuple(MODULES), max_pages=20, delay=0.2, progress=lambd
     progress(5, "Checking TLS certificate")
     if run("audit"):
         findings += audit.check_tls(url)
-    if wanted - {"dns"}:
+    if wanted - {"dns", "ports", "subs"}:
         progress(20, "Crawling the website")
         client = Client(url, delay=delay)
         try:
@@ -68,12 +69,28 @@ def scan(target, modules=tuple(MODULES), max_pages=20, delay=0.2, progress=lambd
                     findings += audit.check_page(page)
             if run("bugs"):
                 findings += bugs.check(pages, broken, redirects)
+            if "tech" in wanted:
+                findings += recon.technologies(pages)
     progress(85, "Checking DNS and domain")
     if run("dns"):
         records, dns_findings = dnscheck.check(urlsplit(url).hostname)
         findings += dns_findings
         if records.get("NS"):
             findings += extra.check_expiry(dnscheck.find_zone(urlsplit(url).hostname))
+
+    host = urlsplit(url).hostname
+    if "ports" in wanted:
+        progress(90, "Checking common ports")
+        if verify.has_file(url):
+            findings += ports.check(host)
+        else:
+            findings.append(Finding(ports.M, "info", "Port check skipped: file verification needed",
+                                    "A DNS record does not show control of the server.",
+                                    f"Add the token file at {verify.FILE_PATH} and scan again.", url,
+                                    confidence="Needs review"))
+    if "subs" in wanted:
+        progress(95, "Searching certificate logs")
+        findings += recon.subdomains(dnscheck.find_zone(host).removeprefix("www."))
 
     # Report each site-wide issue once, with a count of affected pages.
     grouped = {}

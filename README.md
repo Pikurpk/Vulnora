@@ -23,6 +23,9 @@
 | 🐞 **Bug Hunter** | Broken links, 404 pages, mixed content (including iframe and media), redirect problems |
 | 📋 **OWASP Checker** | Findings grouped by OWASP Top 10:2025 with advice |
 | 🌐 **DNS & Domain** | DNS records, SPF, DMARC, CAA, DNSSEC, domain expiry (RDAP) |
+| 🔌 **Port Scanner** | 26 common TCP ports (connect check only). Public targets need the **file** verification |
+| 🧭 **Subdomain Finder** | Subdomains seen in public certificate logs (crt.sh) |
+| 🧩 **Technology Detector** | CMS, framework, web server, CDN and libraries |
 
 **Reporting:** score and grade · executive summary · confidence and evidence · comparison with the last scan · HTML, PDF and JSON export
 
@@ -66,7 +69,7 @@ python main.py https://your-domain.com --authorized --pages 50 --delay 1
 
 | Option | Meaning | Default |
 |---|---|---|
-| `--modules` | `vuln` `audit` `bugs` `owasp` `dns` | all |
+| `--modules` | `vuln` `audit` `bugs` `owasp` `dns` `ports` `subs` `tech` | all |
 | `--pages` | Maximum pages to crawl | 20 |
 | `--delay` | Seconds between requests | 0.2 |
 | `--json` | Save the report to a file | off |
@@ -108,7 +111,8 @@ python -m unittest discover tests
 
 ## ⚠️ Limits and responsible use
 
-- Sends GET requests only. No attack payloads and no form submission.
+- Web checks send GET requests only; the port check only opens TCP connections. No attack payloads or form submission.
+- On shared hosting, open ports belong to the hosting server. Get the provider's permission before port scanning.
 - Findings are indicators. A clean report does not prove a site is secure.
 - JavaScript-rendered content and pages behind login are not covered.
 - OWASP A03 is only partly covered; A06 and A09 need manual review.

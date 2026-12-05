@@ -26,9 +26,17 @@ def is_verified(url):
     parts = urlsplit(url)
     if is_local_host(parts.hostname):
         return True
-    token = token_for(parts.hostname)
-    if token in (query(f"_vulnora.{parts.hostname}", "TXT") or []):
+    if token_for(parts.hostname) in (query(f"_vulnora.{parts.hostname}", "TXT") or []):
         return True
+    return has_file(url)
+
+
+def has_file(url):
+    """The token is served by the server itself, which a DNS record alone cannot show."""
+    parts = urlsplit(url)
+    if is_local_host(parts.hostname):
+        return True
+    token = token_for(parts.hostname)
     try:
         page = Client(url, delay=0).get(f"{parts.scheme}://{parts.netloc}{FILE_PATH}", read_any=True)
     except requests.RequestException:

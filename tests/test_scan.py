@@ -5,7 +5,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import mock
 
-from vulnora import dnscheck, extra, verify
+from vulnora import dnscheck, extra, ports, recon, verify
 from vulnora.scanner import NotVerified, compare, scan
 from vulnora.web import TOKEN, app
 
@@ -77,6 +77,23 @@ class ScanTest(unittest.TestCase):
         item = lambda title: {"module": "m", "title": title, "url": "u"}
         diff = compare({"time": "t", "findings": [item("a")]}, {"findings": [item("b")]})
         self.assertEqual((diff["new"], diff["resolved"]), (["b"], ["a"]))
+
+    def test_new_tools(self):
+        port = self.server.server_port
+        titles = [f.title for f in ports.check("127.0.0.1", {port: ("Test", "high")})]
+        self.assertEqual(titles, [f"Open port {port} (Test)"])
+        reply = mock.Mock()
+        reply.json.return_value = [{"name_value": "a.example.com\n*.example.com\nevil.org"}]
+        with mock.patch.object(recon.requests, "get", return_value=reply):
+            self.assertEqual(recon.subdomains("example.com")[0].detail, "a.example.com")
+        report = scan(self.url, ["tech"], delay=0)
+        self.assertEqual(report["findings"][0]["module"], "Technology Detector")
+        with mock.patch.object(verify, "is_verified", return_value=True), \
+                mock.patch.object(verify, "has_file", return_value=False), \
+                mock.patch.object(ports, "check") as run:
+            report = scan("https://example.com", ["ports"])
+        run.assert_not_called()
+        self.assertIn("skipped", report["findings"][0]["title"])
 
     def test_dns_rules(self):
         data = {("example.com", "NS"): ["a.", "b."], ("example.com", "TXT"): ["v=spf1 +all"]}

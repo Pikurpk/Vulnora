@@ -3,7 +3,7 @@
 {% block body %}
 {% set current = tools[tool] if tool else none %}
 <div class="head"><div><h1>{{ current.name if current else "Full Security Scan" }}</h1>
-<p class="mute">{{ current.tag if current else "Run all five tools against your website in one go." }}</p></div>
+<p class="mute">{{ current.tag if current else "Run all " ~ (tools|length) ~ " tools against your website in one go." }}</p></div>
 <span class="pill">&#9679; Safe mode: read-only checks</span></div>
 {% if error %}<div class="card err">{{ error }}</div>{% endif %}
 {% if proof %}<section class="card warnbox"><h2>One step left: verify {{ proof.host }}</h2>
