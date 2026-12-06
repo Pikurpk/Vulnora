@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% set active = "safety" %}
+{% block title %}Victim safety - Vulnora{% endblock %}
+{% block body %}
+<div class="head"><div class="titlerow"><span class="badge big">{{ icon("lifebuoy") }}</span><div><h1>Victim safety</h1>
+<p class="mute">If private images of you were shared or used to threaten you</p></div></div><span class="pill">Nothing is uploaded</span></div>
+<section class="card"><p><b>Vulnora cannot remove images from the internet by itself.</b> Platforms do the blocking. The services below let you
+ask them to, without sending your image to anyone. Start with the first one.</p></section>
+<h2 class="sec">Block it with a hash</h2>
+<div class="grid">{% for r in s.RESOURCES %}<a class="card tool" href="{{ r.url }}" target="_blank" rel="noopener noreferrer"><b>{{ r.name }}</b>
+<span class="mute small">{{ r.who }}</span><p>{{ r.what }}</p></a>{% endfor %}</div>
+<h2 class="sec">What to do, in order</h2>
+<ol class="steps">{% for title, text in s.STEPS %}<li class="card"><b>{{ title }}</b><p>{{ text }}</p></li>{% endfor %}</ol>
+<p><a class="btn" href="/offline/evidence">Open the Evidence Saver</a></p>
+<h2 class="sec">Your checklist</h2>
+<section class="card checks">{% for item in s.CHECKLIST %}<label><input type="checkbox"> {{ item }}</label>{% endfor %}</section>
+<h2 class="sec">Takedown message</h2>
+<section class="card"><p class="mute">Replace the parts in brackets and send it to the platform's report or abuse email.</p>
+<textarea id="tpl" rows="16" readonly>{{ s.TEMPLATE }}</textarea>
+<div class="row"><button type="button" class="btn" data-copy="tpl">Copy message</button></div></section>
+<p class="mute small">If you are in danger now, contact your local emergency number. Vulnora gives general guidance and is not legal advice.</p>
+{% endblock %}

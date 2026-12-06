@@ -13,11 +13,13 @@
 <nav aria-label="Tools">
 <a href="/" class="{{ 'on' if active == 'home' }}">{{ icon("home") }}Dashboard</a>
 <a href="/assistant" class="{{ 'on' if active == 'assistant' }}">{{ icon("chat") }}Assistant</a>
+<a href="/safety" class="{{ 'on' if active == 'safety' }}">{{ icon("lifebuoy") }}Victim safety</a>
 <p>Website scans</p>
 {% for key, t in tools.items() %}<a href="/?tool={{ key }}" class="{{ 'on' if active == key }}">{{ icon(t.icon) }}{{ t.name }}</a>{% endfor %}
 <p>Offline tools</p>
 {% for key, t in offline.items() %}<a href="/offline/{{ key }}" class="{{ 'on' if active == key }}">{{ icon(t.icon) }}{{ t.name }}</a>{% endfor %}
 </nav>
+<div class="social"><a href="https://facebook.com/pk.the.lucifer" target="_blank" rel="noopener noreferrer">{{ icon("facebook") }}Facebook</a><a href="https://t.me/pk_the_lucifer" target="_blank" rel="noopener noreferrer">{{ icon("telegram") }}Telegram</a></div>
 <footer><span class="dot {{ 'live' if ai_status else '' }}"></span>{{ ai_status[0] ~ " assistant connected" if ai_status else "Assistant: built-in answers" }}<br>Lucifer Tools &middot; Developed by Foysal</footer>
 {% else %}<footer>Lucifer Tools &middot; Developed by Foysal</footer>{% endif %}
 </aside>

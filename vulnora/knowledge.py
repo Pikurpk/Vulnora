@@ -169,12 +169,36 @@ TOPICS = [
     ("VPN", ["vpn", "virtual private network", "tunnel"],
      "A VPN encrypts traffic between you and the VPN server and can hide your address from sites. It does not make you "
      "anonymous or protect against phishing or malware. Companies use VPNs to keep internal services off the open internet."),
+    ("Blackmail with private photos (sextortion)", ["blackmail", "blackmailing", "sextortion", "threatening to leak", "threatens to leak",
+                                                     "nude photos", "nudes", "nude pic", "intimate photos", "private photos"],
+     "I'm sorry this is happening. It is not your fault, and the person threatening you is committing abuse.\n"
+     "Do now:\n- Do not pay and stop replying. Payment usually leads to more demands.\n"
+     "- Keep proof: links, usernames, messages, dates. Do not delete them. The Evidence Saver tool can help.\n"
+     "- Make a hash so platforms can block the image: StopNCII.org (18+) or takeitdown.ncmec.org (under 18). The image is not uploaded.\n"
+     "- Lock your accounts: change passwords, turn on two-step login, set profiles to private.\n"
+     "- Tell one trusted person and contact the police. In Bangladesh, the PCSW hotline is 01320000888.\n"
+     "Open the Victim safety page in the sidebar for the full steps and a takedown message."),
+    ("Leaked or shared intimate images (NCII)", ["ncii", "stopncii", "revenge porn", "leaked photos", "leaked images", "image abuse",
+                                                  "intimate image", "intimate images", "take it down", "takeitdown", "remove my photos",
+                                                  "photos leaked", "pictures leaked"],
+     "Non-consensual intimate images (NCII) are images shared without the person's consent. It is abuse, not the victim's fault.\n"
+     "How to get them blocked: create a hash on StopNCII.org (18+) or Take It Down (under 18). Your device makes the fingerprint, "
+     "the image is never uploaded, and partner platforms block matches. Then report each page to the platform, ask Google to remove "
+     "search results, and keep proof. Open Victim safety in the sidebar. Vulnora cannot remove images by itself."),
+    ("Deepfakes and fake images", ["deepfake", "deepfakes", "fake nude", "fake photo of me", "ai generated nude", "morphed"],
+     "Fake or edited intimate images made with AI are abuse too. Save the links, report them as non-consensual or synthetic "
+     "intimate imagery on each platform, use StopNCII.org where it accepts the image, and contact the police. "
+     "The Evidence Saver and Victim safety pages in the sidebar explain what to keep."),
+    ("Hacked account", ["hacked", "account hacked", "account stolen", "someone logged in", "account takeover", "recover account"],
+     "Act fast:\n- Change the password from a safe device and sign out all sessions.\n- Turn on two-step login (an app, not SMS if possible).\n"
+     "- Check recovery email, phone and connected apps for changes.\n- Warn contacts not to trust messages sent from the account.\n"
+     "- Use the platform's account recovery page if you are locked out."),
     ("Mobile and app privacy", ["android", "apk", "mobile security", "app permissions", "adb"],
      "Install apps only from trusted stores, review permissions, keep the OS updated, and avoid sideloading unknown APKs. "
      "Debug features such as ADB should be off when not in use."),
 ]
 
-QUICK = ["XSS", "SQL injection", "CSRF", "HSTS", "CSP", "cookies", "SPF / DKIM / DMARC", "open ports",
+QUICK = ["blackmail with photos", "XSS", "SQL injection", "CSRF", "HSTS", "CSP", "cookies", "SPF / DKIM / DMARC", "open ports",
          "strong passwords", "phishing", "OWASP Top 10", "adding headers in nginx"]
 
 

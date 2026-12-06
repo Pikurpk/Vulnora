@@ -40,6 +40,14 @@ These run on your computer, never contact a website and store nothing.
 | 🪪 **JWT Inspector** | Decodes a token and flags weak algorithms and missing expiry |
 | 📑 **Header Analyzer** | Paste HTTP response headers and get a security review |
 
+### Victim safety
+
+For people whose private images were shared or used for blackmail. Vulnora cannot remove images by itself, so it points to the services that can and helps you keep proof.
+
+- **Victim safety page:** step-by-step plan, links to StopNCII.org (18+), Take It Down (under 18), Google removal and the Bangladesh Police Cyber Support for Women hotline, a checklist and a takedown message template.
+- **Evidence Saver:** records link, platform, time and a SHA-256 of a screenshot. Nothing is uploaded or stored.
+- **Assistant:** answers questions about blackmail, leaked images, deepfakes and hacked accounts offline.
+
 **Reporting:** score and grade · executive summary · confidence and evidence · comparison with the last scan · HTML, PDF and JSON export
 
 ---
@@ -126,6 +134,7 @@ vulnora/
   verify.py          domain ownership proof
   crawler.py         same-site crawler, respects robots.txt
   vuln.py audit.py bugs.py owasp.py dnscheck.py extra.py
+  safety.py          victim safety guide and evidence records
   offline_tools.py   password, hash, email, URL, JWT, header tools
   knowledge.py       built-in answers for the offline assistant
   assistant.py       AI providers + offline fallback

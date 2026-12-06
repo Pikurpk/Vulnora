@@ -145,3 +145,19 @@ progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress
   body{background:#fff}body>aside nav,.actions,.filters,.chat,body>aside footer{display:none}.app>aside{position:static;width:auto;border:0}.app main{margin:0;padding:0}
   .fix{background:#f4f6f8}.finding{break-inside:avoid}.finding[hidden]{display:block!important}*{print-color-adjust:exact}.dial .arc{animation:none}
 }
+.social{display:flex;gap:8px;margin-top:auto;padding:0 10px}.social+footer{margin-top:14px}
+.social a{display:flex;align-items:center;gap:8px;flex:1;justify-content:center;padding:9px 10px;border:1px solid var(--line);border-radius:10px;color:var(--bone);text-decoration:none;font-size:13.5px}
+.social a:hover{border-color:var(--brass)}.social .ico{width:17px;height:17px}
+.sec{font:600 24px var(--serif);margin:34px 0 0}
+.card.tool{display:block;text-decoration:none;color:inherit;margin-top:0}.card.tool:hover{border-color:var(--brass)}
+.steps{list-style:none;padding:0;margin:0;counter-reset:s}.steps li{counter-increment:s;position:relative;padding-left:62px}
+.steps li::before{content:counter(s);position:absolute;left:20px;top:19px;width:28px;height:28px;border-radius:50%;border:1px solid var(--brass);color:var(--brass);display:grid;place-items:center;font:600 14px var(--mono)}
+.steps p{margin:6px 0 0;color:var(--mute)}
+.checks label{display:flex;gap:12px;padding:9px 0;align-items:flex-start;cursor:pointer}
+#tpl{width:100%;box-sizing:border-box}
+.checks label{display:flex;width:100%;box-sizing:border-box;border:0;border-radius:0;background:none;padding:9px 0}
+.card.tool .small{display:block;margin:4px 0 8px}
+@media (min-width:901px){
+  body>aside{gap:12px;padding:18px 14px}nav a{padding:6px 10px}nav p{margin:12px 10px 4px}
+  .social{flex-shrink:0}footer{flex-shrink:0}
+}

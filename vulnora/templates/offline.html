@@ -9,10 +9,10 @@
 <input type="hidden" name="token" value="{{ token }}">
 <p class="mute helptext">{{ spec.help }}</p>
 {% for f in spec.fields %}<label class="field"><span>{{ f.label }}</span>
-{% if f.type == "textarea" %}<textarea name="{{ f.name }}" rows="9" spellcheck="false" autocomplete="off" {% if f.name != "expected" %}required{% endif %}>{{ values.get(f.name, "") }}</textarea>
-{% elif f.type == "file" %}<input type="file" name="{{ f.name }}" required>
+{% if f.type == "textarea" %}<textarea name="{{ f.name }}" rows="9" spellcheck="false" autocomplete="off" {% if f.name != "expected" and not f.optional %}required{% endif %}>{{ values.get(f.name, "") }}</textarea>
+{% elif f.type == "file" %}<input type="file" name="{{ f.name }}" {% if not f.optional %}required{% endif %}>
 {% elif f.type == "password" %}<span class="pw"><input type="password" name="{{ f.name }}" autocomplete="off" spellcheck="false"><button type="button" class="alt" id="showpw">Show</button></span>
-{% else %}<input type="text" name="{{ f.name }}" value="{{ values.get(f.name, "") }}" placeholder="{{ f.placeholder or '' }}" spellcheck="false" autocomplete="off" {% if f.name != "expected" %}required{% endif %}>{% endif %}</label>{% endfor %}
+{% else %}<input type="text" name="{{ f.name }}" value="{{ values.get(f.name, "") }}" placeholder="{{ f.placeholder or '' }}" spellcheck="false" autocomplete="off" {% if f.name != "expected" and not f.optional %}required{% endif %}>{% endif %}</label>{% endfor %}
 <div class="row">
 <button class="btn" name="action" value="check" {% if key == "pass" %}formnovalidate{% endif %}>{{ spec.button }}</button>
 {% if key == "pass" %}<button class="btn alt" name="action" value="generate" formnovalidate>{{ spec.extra }}</button><label class="inline">Length <input type="number" name="length" value="18" min="12" max="64"></label>{% endif %}

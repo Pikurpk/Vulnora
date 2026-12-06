@@ -11,7 +11,7 @@ from flask import Flask, Response, abort, jsonify, redirect, render_template, re
 from . import assistant, verify
 from .core import normalize_url
 from .scanner import MODULES, compare, scan
-from . import offline_tools
+from . import offline_tools, safety
 from .tools import OFFLINE, TOOLS
 
 app = Flask(__name__)
@@ -120,6 +120,11 @@ def assistant_page():
     return render_template("assistant.html", token=TOKEN)
 
 
+@app.route("/safety")
+def safety_page():
+    return render_template("safety.html", s=safety, token=TOKEN)
+
+
 def run_offline(key, req):
     form = req.form
     if key == "pass":
@@ -137,6 +142,12 @@ def run_offline(key, req):
             raise ValueError("Choose a file first.")
         chunks = iter(lambda: upload.stream.read(1 << 20), b"")
         return offline_tools.hash_stream(chunks, form.get("expected", "")[:200]), None
+    if key == "evidence":
+        upload = req.files.get("file")
+        chunks = iter(lambda: upload.stream.read(1 << 20), b"") if upload and upload.filename else iter(())
+        name = upload.filename[:120] if upload and upload.filename else ""
+        return safety.evidence_report(chunks, name, form.get("url", "")[:500].strip(), form.get("platform", "")[:100].strip(),
+                                      form.get("notes", "")[:500].strip()), None
     runners = {"mail": (offline_tools.email_headers, "headers", 200_000), "url": (offline_tools.url_check, "url", 2_000),
                "jwt": (offline_tools.jwt_inspect, "token", 20_000), "hdrs": (offline_tools.headers_check, "headers", 100_000)}
     func, field, limit = runners[key]

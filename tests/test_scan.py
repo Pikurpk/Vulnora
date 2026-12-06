@@ -199,6 +199,21 @@ class ScanTest(unittest.TestCase):
             self.assertIn("CSRF", r.json["reply"])
         self.assertEqual(client.post("/assistant/chat", json={"message": "x"}).status_code, 403)
 
+    def test_safety(self):
+        client = app.test_client()
+        page = client.get("/safety")
+        self.assertEqual(page.status_code, 200)
+        for text in (b"stopncii.org", b"takeitdown.ncmec.org", b"01320000888", b"facebook.com/pk.the.lucifer", b"t.me/pk_the_lucifer"):
+            self.assertIn(text, page.data)
+        import io
+        r = client.post("/offline/evidence", data={"token": TOKEN, "url": "https://x.example/p", "platform": "Facebook",
+                        "file": (io.BytesIO(b"abc"), "shot.png")}, content_type="multipart/form-data")
+        self.assertIn(b"ba7816bf", r.data)
+        self.assertIn(b"Evidence record ready", client.post("/offline/evidence", data={"token": TOKEN}).data)
+        for q in ("someone is blackmailing me with my nude photos", "my photos were leaked, how to take it down"):
+            top = knowledge.lookup(q)[0][1]
+            self.assertTrue("Blackmail" in top or "NCII" in top, q)
+
     def test_new_tools(self):
         port = self.server.server_port
         titles = [f.title for f in ports.check("127.0.0.1", {port: ("Test", "high")})]

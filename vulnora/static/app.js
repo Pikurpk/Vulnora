@@ -61,3 +61,9 @@ document.querySelectorAll(".filters .chip").forEach(chip => chip.addEventListene
   document.querySelectorAll(".finding").forEach(f =>
     f.hidden = chip.dataset.filter !== "all" && f.dataset.sev !== chip.dataset.filter);
 }));
+
+document.querySelectorAll("[data-copy]").forEach(btn => btn.addEventListener("click", async () => {
+  const src = document.getElementById(btn.dataset.copy);
+  try { await navigator.clipboard.writeText(src.value || src.textContent); btn.textContent = "Copied"; }
+  catch (e) { src.select(); btn.textContent = "Select and copy"; }
+}));

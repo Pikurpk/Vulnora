@@ -49,4 +49,13 @@ OFFLINE = {
              "help": "In Chrome: DevTools, Network tab, click the page request, copy Response Headers.",
              "fields": [{"name": "headers", "type": "textarea", "label": "Response headers", "keep": True}],
              "button": "Analyze headers"},
+    "evidence": {"name": "Evidence Saver", "icon": "lifebuoy", "tag": "Record proof of harassment or leaked images",
+                 "help": "Add the link and, if you have it, the screenshot. Only a fingerprint is made. Nothing is uploaded or saved.",
+                 "fields": [{"name": "url", "type": "text", "label": "Link where it appears", "keep": True, "optional": True,
+                             "placeholder": "https://..."},
+                            {"name": "platform", "type": "text", "label": "Platform or app", "keep": True, "optional": True,
+                             "placeholder": "Facebook, Telegram, a website..."},
+                            {"name": "notes", "type": "text", "label": "What happened (short)", "keep": True, "optional": True},
+                            {"name": "file", "type": "file", "label": "Screenshot or file (optional)", "optional": True}],
+                 "button": "Create evidence record"},
 }
