@@ -14,9 +14,40 @@ if (job) {
   };
   poll();
 }
+const chat = document.getElementById("chat");
+if (chat) {
+  const box = document.getElementById("msgs"), history = [];
+  const add = (who, text) => {
+    const div = document.createElement("div");
+    div.className = "msg " + who; div.textContent = text; box.appendChild(div); box.scrollTop = box.scrollHeight; return div;
+  };
+  const post = async (path, body) => {
+    const res = await fetch(`/report/${chat.dataset.id}/${path}`, {
+      method: "POST", headers: {"Content-Type": "application/json", "X-Token": chat.dataset.token}, body: JSON.stringify(body)});
+    if (!res.ok) throw new Error(res.status === 429 ? "Too many requests. Wait a minute." : "Request failed");
+    return res.json();
+  };
+  const show = (node, data) => { node.textContent = data.reply + (data.note ? `\n\n(${data.note})` : ""); };
+  const ask = async (text) => {
+    add("user", text);
+    const node = add("bot", "Thinking...");
+    try { const data = await post("chat", {message: text, history}); show(node, data);
+      history.push({role: "user", text}, {role: "assistant", text: data.reply});
+    } catch (e) { node.textContent = e.message; }
+  };
+  (async () => {
+    const node = add("bot", "Reading the report...");
+    try { show(node, await post("summary", {})); } catch (e) { node.textContent = e.message; }
+  })();
+  document.getElementById("chatform").addEventListener("submit", ev => {
+    ev.preventDefault(); const input = document.getElementById("chatinput");
+    const text = input.value.trim(); if (text) { input.value = ""; ask(text); }
+  });
+  chat.querySelectorAll(".chips .chip").forEach(c => c.addEventListener("click", () => ask(c.dataset.q)));
+}
 document.getElementById("print")?.addEventListener("click", () => window.print());
-document.querySelectorAll(".chip").forEach(chip => chip.addEventListener("click", () => {
-  document.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === chip));
+document.querySelectorAll(".filters .chip").forEach(chip => chip.addEventListener("click", () => {
+  document.querySelectorAll(".filters .chip").forEach(c => c.classList.toggle("on", c === chip));
   document.querySelectorAll(".finding").forEach(f =>
     f.hidden = chip.dataset.filter !== "all" && f.dataset.sev !== chip.dataset.filter);
 }));

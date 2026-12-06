@@ -2,11 +2,13 @@ import json
 import re
 import secrets
 import threading
+import time
+from collections import deque
 from pathlib import Path
 
 from flask import Flask, Response, abort, jsonify, redirect, render_template, request, url_for
 
-from . import verify
+from . import assistant, verify
 from .core import normalize_url
 from .scanner import MODULES, compare, scan
 from .tools import TOOLS
@@ -16,6 +18,7 @@ app.config["TRUSTED_HOSTS"] = ["127.0.0.1", "localhost"]
 app.config.setdefault("REPORT_DIR", Path("reports"))
 TOKEN = secrets.token_hex(16)
 jobs = {}
+chat_times = deque(maxlen=20)
 
 
 @app.context_processor
@@ -120,7 +123,44 @@ def status(scan_id):
 
 @app.route("/report/<scan_id>")
 def report(scan_id):
-    return render_template("report.html", report=load(scan_id), scan_id=scan_id, css=None)
+    return render_template("report.html", report=load(scan_id), scan_id=scan_id, css=None,
+                           token=TOKEN, ai_on=bool(assistant.api_key()))
+
+
+def check_chat_request():
+    if not secrets.compare_digest(request.headers.get("X-Token", ""), TOKEN):
+        abort(403)
+    now = time.time()
+    while chat_times and now - chat_times[0] > 60:
+        chat_times.popleft()
+    if len(chat_times) >= chat_times.maxlen:
+        abort(429)
+    chat_times.append(now)
+
+
+@app.route("/report/<scan_id>/chat", methods=["POST"])
+def chat(scan_id):
+    check_chat_request()
+    data = request.get_json(silent=True) or {}
+    message = str(data.get("message", "")).strip()[:1000]
+    history = [t for t in data.get("history", []) if isinstance(t, dict)] if isinstance(data.get("history"), list) else []
+    if not message:
+        abort(400)
+    reply, source, note = assistant.ask(load(scan_id), history, message)
+    return jsonify(reply=reply, source=source, note=note)
+
+
+@app.route("/report/<scan_id>/summary", methods=["POST"])
+def summary(scan_id):
+    check_chat_request()
+    report = load(scan_id)
+    if report.get("ai_summary"):
+        return jsonify(reply=report["ai_summary"], source="gemini", note="")
+    reply, source, note = assistant.summarize(report)
+    if source == "gemini":
+        report["ai_summary"] = reply
+        report_path(scan_id).write_text(json.dumps(report, indent=2), encoding="utf-8")
+    return jsonify(reply=reply, source=source, note=note)
 
 
 @app.route("/report/<scan_id>.<fmt>")

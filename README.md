@@ -59,6 +59,18 @@ Local and private network addresses do not need verification. The token is deriv
 
 ---
 
+## 🤖 AI assistant (optional)
+
+Every report page has a chat box. It explains the findings, suggests what to fix first and answers questions about how Vulnora works. All answers are in English.
+
+1. Create a free key in Google AI Studio.
+2. Copy `.env.example` to `.env` and paste the key after `GEMINI_API_KEY=`.
+3. Restart `python main.py`.
+
+Without a key, the chat uses built-in answers. With a key, the report (findings, score and evidence, never your key or verification token) is sent to Google. On the free tier Google may use submitted data to improve its products, so avoid it for confidential client reports. `.env` is ignored by git.
+
+---
+
 ## 💻 Command line
 
 ```bash

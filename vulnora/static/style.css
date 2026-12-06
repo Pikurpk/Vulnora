@@ -52,3 +52,9 @@ progress::-webkit-progress-bar{background:#05080a}progress::-webkit-progress-val
 .export aside{flex-direction:row;justify-content:space-between;align-items:center;flex-wrap:wrap}.export footer{margin:0}
 @media (max-width:800px){.app aside{position:static;width:auto}.app main{margin-left:0}main{padding:16px}nav{flex-direction:row;overflow-x:auto}nav p,.app footer{display:none}aside{border-right:0;border-bottom:1px solid var(--line)}}
 @media print{:root{--bg:#fff;--side:#fff;--card:#fff;--line:#d5dbe0;--text:#111;--mute:#4b5a61;--acc:#067a47}aside nav,.actions,.filters{display:none}.app aside{position:static;width:auto}.app main{margin:0}.fix{background:#f3f5f6}.finding{break-inside:avoid}.finding[hidden]{display:block!important}*{print-color-adjust:exact}}
+.chat .msgs{max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.msg{white-space:pre-wrap;border-radius:10px;padding:10px 13px;max-width:92%}
+.msg.bot{background:#0a1a14;border:1px solid #1d6a48}.msg.user{background:#12202a;align-self:flex-end}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.chatnote{font-size:13px}
+@media print{.chat{display:none}}
+.chips .chip{text-transform:none}
