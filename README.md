@@ -27,6 +27,19 @@
 | 🧭 **Subdomain Finder** | Subdomains seen in public certificate logs (crt.sh) |
 | 🧩 **Technology Detector** | CMS, framework, web server, CDN and libraries |
 
+### Offline tools (no permission needed)
+
+These run on your computer, never contact a website and store nothing.
+
+| Tool | What it does |
+|---|---|
+| 🔑 **Password Strength Checker** | Estimates strength and cracking time, flags common patterns, generates strong passwords |
+| 🧬 **File Hash Checker** | SHA-256 / SHA-1 / MD5 of a file, optionally compared with the hash you expect |
+| ✉️ **Email Header Analyzer** | SPF / DKIM / DMARC results, mismatched sender and reply-to, relay path |
+| 🔗 **URL Safety Checker** | Spots look-alike domains, IP hosts, odd TLDs and tricks. Never opens the link |
+| 🪪 **JWT Inspector** | Decodes a token and flags weak algorithms and missing expiry |
+| 📑 **Header Analyzer** | Paste HTTP response headers and get a security review |
+
 **Reporting:** score and grade · executive summary · confidence and evidence · comparison with the last scan · HTML, PDF and JSON export
 
 ---
@@ -67,7 +80,7 @@ Every report page has a chat box. It explains the findings, suggests what to fix
 2. Copy `.env.example` to `.env` and paste the key after `GROQ_API_KEY=` or `GEMINI_API_KEY=`.
 3. Restart `python main.py`.
 
-Without a key, the chat uses built-in answers. With a key, the report (findings, score and evidence, never your key or verification token) is sent to that provider. Free tiers may have looser data policies, so avoid them for confidential client reports. `.env` is ignored by git.
+Without a key, the **Assistant** page and every report chat still work offline: a built-in knowledge base (about 45 topics: XSS, SQL injection, CSRF, headers, nginx/Apache fixes, SPF/DKIM/DMARC, ports, passwords, phishing, OWASP, legal use and more) answers general security questions and explains your findings. With a key, the report (findings, score and evidence, never your key or verification token) is sent to that provider. Free tiers may have looser data policies, so avoid them for confidential client reports. `.env` is ignored by git.
 
 ---
 
@@ -113,6 +126,9 @@ vulnora/
   verify.py          domain ownership proof
   crawler.py         same-site crawler, respects robots.txt
   vuln.py audit.py bugs.py owasp.py dnscheck.py extra.py
+  offline_tools.py   password, hash, email, URL, JWT, header tools
+  knowledge.py       built-in answers for the offline assistant
+  assistant.py       AI providers + offline fallback
   web.py             Flask dashboard
 tests/               automated tests
 ```

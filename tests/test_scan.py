@@ -6,7 +6,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import mock
 
-from vulnora import assistant, bugs, crawler, dnscheck, extra, ports, recon, verify
+from vulnora import assistant, knowledge, offline_tools, bugs, crawler, dnscheck, extra, ports, recon, verify
 from vulnora.scanner import NotVerified, compare, scan
 from vulnora.web import TOKEN, app
 
@@ -151,6 +151,54 @@ class ScanTest(unittest.TestCase):
                 self.assertEqual(client.post(url, json={}, headers={"X-Token": TOKEN}).status_code, 400)
                 self.assertEqual(client.post(f"/report/{scan_id}/summary", headers={"X-Token": TOKEN}).status_code, 200)
 
+    def test_offline_tools(self):
+        weak = offline_tools.password_check("Password2024!")
+        self.assertEqual(weak["tone"], "bad")
+        strong = offline_tools.password_check(offline_tools.generate_password(20))
+        self.assertEqual(strong["tone"], "good")
+        digest = offline_tools.hashlib.sha256(b"abc").hexdigest()
+        self.assertIn("Match", offline_tools.hash_stream([b"a", b"bc"], digest)["verdict"])
+        self.assertEqual(offline_tools.hash_stream([b"abc"], "0" * 64)["tone"], "bad")
+        link = offline_tools.url_check("http://paypal-login.example-secure.xyz/verify")
+        self.assertEqual(link["tone"], "bad")
+        self.assertEqual(offline_tools.url_check("https://github.com/")["tone"], "good")
+        enc = lambda d: offline_tools.base64.urlsafe_b64encode(json.dumps(d).encode()).decode().rstrip("=")
+        jwt = offline_tools.jwt_inspect(enc({"alg": "none"}) + "." + enc({"sub": "1"}) + ".")
+        self.assertEqual(jwt["tone"], "bad")
+        mail = offline_tools.email_headers("From: a <x@evil.test>\nReply-To: y@other.test\n"
+                                           "Authentication-Results: mx; spf=fail; dkim=none; dmarc=fail\nSubject: hi")
+        self.assertEqual(mail["tone"], "bad")
+        heads = offline_tools.headers_check("Server: nginx/1.18.0\nSet-Cookie: sid=1")
+        self.assertTrue(any("Content-Security-Policy" in f["title"] for f in heads["findings"]))
+
+    def test_knowledge_and_general_chat(self):
+        self.assertEqual(knowledge.lookup("what is xss")[0][0], "Cross-site scripting (XSS)")
+        self.assertEqual(knowledge.lookup("tell me about the moon"), [])
+        with mock.patch.object(assistant, "api_key", return_value=""):
+            self.assertIn("SQL", assistant.ask(None, [], "explain sql injection")[0])
+            self.assertIn("topics", assistant.ask(None, [], "zzz")[0])
+
+    def test_offline_pages(self):
+        client = app.test_client()
+        self.assertEqual(client.get("/assistant").status_code, 200)
+        for key in ("pass", "hash", "mail", "url", "jwt", "hdrs"):
+            self.assertEqual(client.get(f"/offline/{key}").status_code, 200)
+        self.assertEqual(client.get("/offline/nope").status_code, 404)
+        self.assertEqual(client.post("/offline/url", data={"url": "x"}).status_code, 403)
+        r = client.post("/offline/url", data={"token": TOKEN, "url": "http://1.2.3.4/login"})
+        self.assertIn(b"raw IP address", r.data)
+        r = client.post("/offline/pass", data={"token": TOKEN, "secret": "hunter2hunter2"})
+        self.assertNotIn(b"hunter2hunter2", r.data)
+        self.assertIn(b"Generated password", client.post("/offline/pass", data={"token": TOKEN, "action": "generate"}).data)
+        import io
+        r = client.post("/offline/hash", data={"token": TOKEN, "file": (io.BytesIO(b"abc"), "a.txt")},
+                        content_type="multipart/form-data")
+        self.assertIn(b"ba7816bf", r.data)
+        with mock.patch.object(assistant, "api_key", return_value=""):
+            r = client.post("/assistant/chat", json={"message": "what is csrf"}, headers={"X-Token": TOKEN})
+            self.assertIn("CSRF", r.json["reply"])
+        self.assertEqual(client.post("/assistant/chat", json={"message": "x"}).status_code, 403)
+
     def test_new_tools(self):
         port = self.server.server_port
         titles = [f.title for f in ports.check("127.0.0.1", {port: ("Test", "high")})]
@@ -193,7 +241,7 @@ class ScanTest(unittest.TestCase):
                 if client.get(f"/scan/{scan_id}/status").json["state"] != "running":
                     break
                 time.sleep(0.1)
-            self.assertIn(b"Security Report", client.get(f"/report/{scan_id}").data)
+            self.assertIn(b"Security report", client.get(f"/report/{scan_id}").data)
             self.assertIn(b"<style>", client.get(f"/report/{scan_id}.html").data)
             self.assertIn(client.get(f"/report/{scan_id}.json").json["grade"], "ABCDF")
             self.assertIn(self.url.encode(), client.get("/").data)

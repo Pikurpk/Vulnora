@@ -1,3 +1,4 @@
+{% from "icons.html" import icon %}
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Vulnora{% endblock %}</title>
@@ -6,11 +7,19 @@
 </head><body class="{{ 'export' if css else 'app' }}">
 <aside>
 <a class="brand" {% if not css %}href="/"{% endif %}>
-<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 28 7v9c0 7-5 12-12 14C9 28 4 23 4 16V7z"/><path class="mark" d="m10 11 6 11 6-11"/></svg>
-<span>VULNORA<small>Security Toolkit</small></span></a>
-{% if not css %}<nav aria-label="Tools"><a href="/" class="{{ 'on' if active == 'home' }}"><i>&#8962;</i>Full Scan</a>
-<p>TOOLS</p>{% for key, t in tools.items() %}<a href="/?tool={{ key }}" class="{{ 'on' if active == key }}"><i>{{ t.code }}</i>{{ t.name }}</a>{% endfor %}</nav>{% endif %}
-<footer>Lucifer Tools<br>Developed by Foysal</footer>
+<svg viewBox="0 0 32 36" aria-hidden="true"><path class="shell" d="M16 2 29 7v10c0 8.500-5.500 14.500-13 17C8.500 31.500 3 25.500 3 17V7z"/><path class="mark" d="m10 12 6 12 6-12"/></svg>
+<span>Vulnora<small>Security toolkit</small></span></a>
+{% if not css %}
+<nav aria-label="Tools">
+<a href="/" class="{{ 'on' if active == 'home' }}">{{ icon("home") }}Dashboard</a>
+<a href="/assistant" class="{{ 'on' if active == 'assistant' }}">{{ icon("chat") }}Assistant</a>
+<p>Website scans</p>
+{% for key, t in tools.items() %}<a href="/?tool={{ key }}" class="{{ 'on' if active == key }}">{{ icon(t.icon) }}{{ t.name }}</a>{% endfor %}
+<p>Offline tools</p>
+{% for key, t in offline.items() %}<a href="/offline/{{ key }}" class="{{ 'on' if active == key }}">{{ icon(t.icon) }}{{ t.name }}</a>{% endfor %}
+</nav>
+<footer><span class="dot {{ 'live' if ai_status else '' }}"></span>{{ ai_status[0] ~ " assistant connected" if ai_status else "Assistant: built-in answers" }}<br>Lucifer Tools &middot; Developed by Foysal</footer>
+{% else %}<footer>Lucifer Tools &middot; Developed by Foysal</footer>{% endif %}
 </aside>
 <main>{% block body %}{% endblock %}</main>
 </body></html>

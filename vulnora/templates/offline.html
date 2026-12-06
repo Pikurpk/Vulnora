@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% set active = key %}
+{% block title %}{{ spec.name }} - Vulnora{% endblock %}
+{% block body %}
+<div class="head"><div class="titlerow"><span class="badge big">{{ icon(spec.icon) }}</span><div><h1>{{ spec.name }}</h1><p class="mute">{{ spec.tag }}</p></div></div>
+<span class="pill">Runs on this computer</span></div>
+<form method="post" enctype="multipart/form-data" class="card scanform">
+<input type="hidden" name="token" value="{{ token }}">
+<p class="mute helptext">{{ spec.help }}</p>
+{% for f in spec.fields %}<label class="field"><span>{{ f.label }}</span>
+{% if f.type == "textarea" %}<textarea name="{{ f.name }}" rows="9" spellcheck="false" autocomplete="off" {% if f.name != "expected" %}required{% endif %}>{{ values.get(f.name, "") }}</textarea>
+{% elif f.type == "file" %}<input type="file" name="{{ f.name }}" required>
+{% elif f.type == "password" %}<span class="pw"><input type="password" name="{{ f.name }}" autocomplete="off" spellcheck="false"><button type="button" class="alt" id="showpw">Show</button></span>
+{% else %}<input type="text" name="{{ f.name }}" value="{{ values.get(f.name, "") }}" placeholder="{{ f.placeholder or '' }}" spellcheck="false" autocomplete="off" {% if f.name != "expected" %}required{% endif %}>{% endif %}</label>{% endfor %}
+<div class="row">
+<button class="btn" name="action" value="check" {% if key == "pass" %}formnovalidate{% endif %}>{{ spec.button }}</button>
+{% if key == "pass" %}<button class="btn alt" name="action" value="generate" formnovalidate>{{ spec.extra }}</button><label class="inline">Length <input type="number" name="length" value="18" min="12" max="64"></label>{% endif %}
+</div>
+</form>
+{% if error %}<div class="card err" role="alert">{{ error }}</div>{% endif %}
+{% if generated %}<section class="card"><h2>Generated password</h2><div class="row"><code class="gen" id="gen">{{ generated }}</code><button type="button" class="btn alt" id="copy">Copy</button></div>
+<p class="mute">Save it in a password manager. This page does not store it.</p></section>{% endif %}
+{% if result %}
+<section class="card verdict {{ result.tone }}"><h2>{{ result.verdict }}</h2>
+{% if result.facts %}<dl class="facts">{% for k, v in result.facts %}<div><dt>{{ k }}</dt><dd>{{ v }}</dd></div>{% endfor %}</dl>{% endif %}</section>
+{% for f in result.findings %}<article class="card finding {{ f.severity }}"><span class="tag {{ f.severity }}">{{ f.severity }}</span> <b>{{ f.title }}</b>
+{% if f.detail %}<p>{{ f.detail }}</p>{% endif %}{% if f.fix %}<div class="fix"><b>What to do:</b> {{ f.fix }}</div>{% endif %}</article>{% endfor %}
+{% if result.note %}<p class="mute small">{{ result.note }}</p>{% endif %}
+{% endif %}
+{% endblock %}

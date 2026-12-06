@@ -1,0 +1,7 @@
+<section class="card chat" id="chat" data-base="{{ chat_base }}" data-token="{{ token }}" data-summary="{{ '1' if chat_summary else '0' }}">
+<h2>{{ chat_title or "Assistant" }}</h2>
+<p class="mute chatnote">{% if ai_status %}{{ ai_status[0] }} is connected. {% if chat_summary %}Your report (not your key) is sent to {{ ai_status[1] }} to write answers. {% else %}Your questions are sent to {{ ai_status[1] }}. {% endif %}Avoid confidential client details on free tiers.{% else %}Built-in answers are active. Add GROQ_API_KEY or GEMINI_API_KEY to the .env file for open-ended questions.{% endif %}</p>
+<div id="msgs" class="msgs" aria-live="polite">{% if chat_intro %}<div class="msg bot">{{ chat_intro }}</div>{% endif %}</div>
+<div class="chips">{% for q in chat_chips %}<button type="button" class="chip" data-q="{{ q }}">{{ q }}</button>{% endfor %}</div>
+<form id="chatform" class="row"><input type="text" id="chatinput" placeholder="Ask a question" maxlength="1000" autocomplete="off" aria-label="Your question"><button class="btn">Send</button></form>
+</section>

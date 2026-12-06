@@ -11,11 +11,13 @@ from flask import Flask, Response, abort, jsonify, redirect, render_template, re
 from . import assistant, verify
 from .core import normalize_url
 from .scanner import MODULES, compare, scan
-from .tools import TOOLS
+from . import offline_tools
+from .tools import OFFLINE, TOOLS
 
 app = Flask(__name__)
 app.config["TRUSTED_HOSTS"] = ["127.0.0.1", "localhost"]
 app.config.setdefault("REPORT_DIR", Path("reports"))
+app.config["MAX_CONTENT_LENGTH"] = 100 * 1024 * 1024
 TOKEN = secrets.token_hex(16)
 jobs = {}
 chat_times = deque(maxlen=20)
@@ -23,12 +25,12 @@ chat_times = deque(maxlen=20)
 
 @app.context_processor
 def shared():
-    return {"tools": TOOLS}
+    return {"tools": TOOLS, "offline": OFFLINE, "ai_status": assistant.status()}
 
 
 @app.after_request
 def secure_headers(resp):
-    resp.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'; form-action 'self'"
+    resp.headers["Content-Security-Policy"] = "default-src 'self'; style-src-attr 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'"
     resp.headers["X-Content-Type-Options"] = "nosniff"
     return resp
 
@@ -104,7 +106,60 @@ def index():
                                  args=(scan_id, report_path(scan_id), target, selected, pages, delay)).start()
                 return redirect(url_for("progress", scan_id=scan_id))
     return render_template("index.html", modules=MODULES, selected=selected, error=error, proof=proof, tool=tool,
-                           token=TOKEN, target=request.form.get("target", ""), history=history())
+                           token=TOKEN, target=request.form.get("target", ""), history=history(),
+                           latest=(history(1) or [None])[0])
+
+
+@app.errorhandler(413)
+def too_large(_):
+    return "The file is larger than the 100 MB limit.", 413
+
+
+@app.route("/assistant")
+def assistant_page():
+    return render_template("assistant.html", token=TOKEN)
+
+
+def run_offline(key, req):
+    form = req.form
+    if key == "pass":
+        if form.get("action") == "generate":
+            try:
+                length = int(form.get("length", 18))
+            except ValueError:
+                length = 18
+            password = offline_tools.generate_password(length)
+            return offline_tools.password_check(password), password
+        return offline_tools.password_check(form.get("secret", "")[:256]), None
+    if key == "hash":
+        upload = req.files.get("file")
+        if not upload or not upload.filename:
+            raise ValueError("Choose a file first.")
+        chunks = iter(lambda: upload.stream.read(1 << 20), b"")
+        return offline_tools.hash_stream(chunks, form.get("expected", "")[:200]), None
+    runners = {"mail": (offline_tools.email_headers, "headers", 200_000), "url": (offline_tools.url_check, "url", 2_000),
+               "jwt": (offline_tools.jwt_inspect, "token", 20_000), "hdrs": (offline_tools.headers_check, "headers", 100_000)}
+    func, field, limit = runners[key]
+    return func(form.get(field, "")[:limit]), None
+
+
+@app.route("/offline/<key>", methods=["GET", "POST"])
+def offline(key):
+    spec = OFFLINE.get(key)
+    if not spec:
+        abort(404)
+    result = error = generated = None
+    values = {}
+    if request.method == "POST":
+        if not secrets.compare_digest(request.form.get("token", ""), TOKEN):
+            abort(403)
+        values = {f["name"]: request.form.get(f["name"], "") for f in spec["fields"] if f.get("keep")}
+        try:
+            result, generated = run_offline(key, request)
+        except ValueError as exc:
+            error = str(exc)
+    return render_template("offline.html", key=key, spec=spec, result=result, error=error, values=values,
+                           generated=generated, token=TOKEN)
 
 
 @app.route("/scan/<scan_id>")
@@ -147,6 +202,18 @@ def chat(scan_id):
     if not message:
         abort(400)
     reply, source, note = assistant.ask(load(scan_id), history, message)
+    return jsonify(reply=reply, source=source, note=note)
+
+
+@app.route("/assistant/chat", methods=["POST"])
+def general_chat():
+    check_chat_request()
+    data = request.get_json(silent=True) or {}
+    message = str(data.get("message", "")).strip()[:1000]
+    history = [t for t in data.get("history", []) if isinstance(t, dict)] if isinstance(data.get("history"), list) else []
+    if not message:
+        abort(400)
+    reply, source, note = assistant.ask(None, history, message)
     return jsonify(reply=reply, source=source, note=note)
 
 

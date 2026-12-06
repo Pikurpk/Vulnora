@@ -1,35 +1,36 @@
 {% extends "base.html" %}
-{% block title %}Vulnora report{% endblock %}
+{% block title %}Vulnora report - {{ report.target }}{% endblock %}
 {% block body %}
-<section class="card summary">
-<svg viewBox="0 0 120 120" class="gauge g{{ report.grade }}" role="img" aria-label="Security score">
-<circle cx="60" cy="60" r="52" class="track"/><circle cx="60" cy="60" r="52" class="value" pathLength="100" stroke-dasharray="{{ report.score or 0 }} 100" transform="rotate(-90 60 60)"/>
-<text x="60" y="62" class="big">{{ report.grade }}</text><text x="60" y="84" class="sub">{{ report.score if report.score is not none else "n/a" }}{% if report.score is not none %}/100{% endif %}</text></svg>
-<div><h1>Security Report</h1><p><b>{{ report.target }}</b><br><span class="mute">{{ report.pages_scanned }} page(s) scanned · {{ report.time }}</span></p>
-<div class="stats">{% for sev, n in report.summary.items() %}<div class="stat {{ sev }}"><b>{{ n }}</b>{{ sev }}</div>{% endfor %}</div></div>
+{% set total = report.summary.values()|sum %}
+<section class="card scorecard">
+<div class="dial g{{ report.grade }}" role="img" aria-label="Security score {{ report.score if report.score is not none else 'not available' }} out of 100">
+<svg viewBox="0 0 140 140"><circle class="track" cx="70" cy="70" r="58" pathLength="100"/><circle class="arc" cx="70" cy="70" r="58" pathLength="100" style="--v: {{ report.score or 0 }}" transform="rotate(-90 70 70)"/></svg>
+<div class="dialtext"><span class="num">{{ report.score if report.score is not none else "n/a" }}</span><span class="sub">grade {{ report.grade }}</span></div></div>
+<div class="scoremeta"><h1>Security report</h1>
+<p class="target">{{ report.target }}</p><p class="mute">{{ report.pages_scanned }} page(s) scanned &middot; {{ report.time }}</p>
+<div class="sevbar">{% for sev, n in report.summary.items() if n %}<i class="{{ sev }}" style="flex: {{ n }}"></i>{% else %}<i class="none" style="flex: 1"></i>{% endfor %}</div>
+<ul class="legend">{% for sev, n in report.summary.items() %}<li class="{{ sev }}"><b>{{ n }}</b> {{ sev }}</li>{% endfor %}</ul></div>
 </section>
-{% if not css %}<div class="actions"><a class="btn" href="/report/{{ scan_id }}.html">Download report (HTML)</a><button class="btn alt" id="print">Save as PDF</button><a class="btn alt" href="/report/{{ scan_id }}.json">JSON</a></div>
-<div class="filters"><button class="chip on" data-filter="all">All</button>{% for sev in report.summary %}<button class="chip" data-filter="{{ sev }}">{{ sev }}</button>{% endfor %}</div>{% endif %}
-{% if not css %}<section class="card chat" id="chat" data-id="{{ scan_id }}" data-token="{{ token }}">
-<h2>AI assistant</h2><p class="mute chatnote">{% if ai %}{{ ai[0] }} is connected. Your report (not your key) is sent to {{ ai[1] }} to write answers. Avoid confidential client reports on free tiers.{% else %}Offline mode: built-in answers. Add GROQ_API_KEY or GEMINI_API_KEY to the .env file for the full AI assistant.{% endif %}</p>
-<div id="msgs" class="msgs" aria-live="polite"></div>
-<div class="chips"><button class="chip" data-q="Explain this report in simple words">Explain this report</button><button class="chip" data-q="What should I fix first?">What to fix first?</button><button class="chip" data-q="How does this scan work?">How does it work?</button><button class="chip" data-q="What does Needs review mean?">Needs review?</button></div>
-<form id="chatform" class="row"><input type="text" id="chatinput" placeholder="Ask about this report..." maxlength="1000" autocomplete="off"><button>Send</button></form></section>{% endif %}
-{% for e in report.errors %}<div class="card err">{{ e }}</div>{% endfor %}
+{% if not css %}<div class="actions"><a class="btn" href="/report/{{ scan_id }}.html">Download report (HTML)</a><button class="btn alt" id="print">Save as PDF</button><a class="btn alt" href="/report/{{ scan_id }}.json">JSON</a></div>{% endif %}
 {% set top = report.findings|selectattr("severity","in",["high","medium"])|rejectattr("confidence","equalto","Needs review")|list %}
-<div class="card"><h2>Executive summary</h2>
+<section class="card"><h2>Executive summary</h2>
 <p>{% if report.errors %}The scan was incomplete, so no overall rating is given.{% else %}Overall risk: <b>{{ "High" if report.summary.high else "Moderate" if report.summary.medium else "Low" }}</b>. {{ report.summary.high }} high and {{ report.summary.medium }} medium finding(s).{% endif %}</p>
 {% if report.needs_review is defined %}<p class="mute">{{ report.needs_review }} finding(s) need manual checking and are not counted in the score.</p>{% endif %}
-{% if top %}<b>Fix these first</b><ol>{% for f in top[:5] %}<li>{{ f.title }}: {{ f.fix }}</li>{% endfor %}</ol>{% endif %}</div>
-{% if report.changes %}<div class="card"><h2>Changes since last scan</h2><div class="mute">Compared with {{ report.changes.previous_time }} (score {{ report.changes.previous_score }})</div>
+{% if top %}<b>Fix these first</b><ol>{% for f in top[:5] %}<li>{{ f.title }}: {{ f.fix }}</li>{% endfor %}</ol>{% endif %}</section>
+{% if report.changes %}<section class="card"><h2>Changes since last scan</h2><p class="mute">Compared with {{ report.changes.previous_time }} (score {{ report.changes.previous_score }})</p>
 <p><b>New: {{ report.changes.new|length }}</b></p><ul>{% for t in report.changes.new %}<li class="warn">{{ t }}</li>{% endfor %}</ul>
-<p><b>No longer detected: {{ report.changes.resolved|length }}</b></p><ul>{% for t in report.changes.resolved %}<li>{{ t }}</li>{% endfor %}</ul></div>{% endif %}
-<h2>Findings</h2>
+<p><b>No longer detected: {{ report.changes.resolved|length }}</b></p><ul>{% for t in report.changes.resolved %}<li>{{ t }}</li>{% endfor %}</ul></section>{% endif %}
+{% if not css %}{% set chat_base = "/report/" ~ scan_id %}{% set chat_summary = true %}{% set chat_title = "Ask about this report" %}{% set chat_intro = "" %}
+{% set chat_chips = ["Explain this report in simple words", "What should I fix first?", "How does this scan work?", "What does Needs review mean?"] %}
+{% include "_chat.html" %}{% endif %}
+{% for e in report.errors %}<div class="card err">{{ e }}</div>{% endfor %}
+<div class="listhead"><h2>Findings</h2>{% if not css %}<div class="filters"><button class="chip on" data-filter="all">All</button>{% for sev in report.summary %}<button class="chip" data-filter="{{ sev }}">{{ sev }}</button>{% endfor %}</div>{% endif %}</div>
 {% for f in report.findings %}<article class="card finding {{ f.severity }}" data-sev="{{ f.severity }}"><span class="tag {{ f.severity }}">{{ f.severity }}</span> <b>{{ f.title }}</b>
-<div class="mute">{{ f.module }}{% if f.owasp %} · OWASP {{ f.owasp }}:2025{% endif %}{% if f.affected > 1 %} · {{ f.affected }} pages{% endif %}{% if f.confidence %} · {{ f.confidence }}{% endif %}</div>
-{% if f.bangla %}<p class="bangla" lang="bn"><b>সহজ ভাষায়:</b> {{ f.bangla }}</p>{% endif %}<p>{{ f.detail }}</p><div class="mute">{{ f.url }}</div>{% if f.evidence %}<div class="mute">Evidence: {{ f.evidence }}</div>{% endif %}<div class="fix"><b>Recommended fix:</b> {{ f.fix }}</div></article>
+<div class="mute">{{ f.module }}{% if f.owasp %} &middot; OWASP {{ f.owasp }}:2025{% endif %}{% if f.affected > 1 %} &middot; {{ f.affected }} pages{% endif %}{% if f.confidence %} &middot; {{ f.confidence }}{% endif %}</div>
+{% if f.bangla %}<p class="bangla" lang="bn"><b>সহজ ভাষায়:</b> {{ f.bangla }}</p>{% endif %}<p>{{ f.detail }}</p><div class="mute url">{{ f.url }}</div>
+{% if f.evidence %}<div class="mute">Evidence: {{ f.evidence }}</div>{% endif %}<div class="fix"><b>Recommended fix:</b> {{ f.fix }}</div></article>
 {% else %}<p class="mute">No findings recorded.</p>{% endfor %}
-{% if report.owasp %}<div class="card"><h2>OWASP Top 10:2025</h2><table>{% for r in report.owasp %}<tr><td>{{ r.code }}</td><td>{{ r.name }}<div class="mute">{{ r.advice }}</div></td><td class="{{ 'warn' if r.count else 'mute' }}">{{ r.status }}</td></tr>{% endfor %}</table></div>{% endif %}
-{% if report.dns_records %}<div class="card"><h2>DNS records</h2><table>{% for t, vals in report.dns_records.items() %}<tr><td>{{ t }}</td><td>{% for v in vals %}<div>{{ v }}</div>{% endfor %}</td></tr>{% endfor %}</table></div>{% endif %}
-<p class="mute">Method: non-destructive GET-based checks. Findings are indicators that need manual verification; a high score does not prove a site is secure.</p>
+{% if report.owasp %}<section class="card"><h2>OWASP Top 10:2025</h2><div class="scroll"><table>{% for r in report.owasp %}<tr><td>{{ r.code }}</td><td>{{ r.name }}<div class="mute">{{ r.advice }}</div></td><td class="{{ 'warn' if r.count else 'mute' }}">{{ r.status }}</td></tr>{% endfor %}</table></div></section>{% endif %}
+{% if report.dns_records %}<section class="card"><h2>DNS records</h2><div class="scroll"><table>{% for t, vals in report.dns_records.items() %}<tr><td>{{ t }}</td><td class="mono">{% for v in vals %}<div>{{ v }}</div>{% endfor %}</td></tr>{% endfor %}</table></div></section>{% endif %}
+<p class="mute small">Method: non-destructive checks. Findings are indicators that need manual verification; a high score does not prove a site is secure.</p>
 {% endblock %}

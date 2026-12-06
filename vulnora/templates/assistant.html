@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% set active = "assistant" %}
+{% block body %}
+<div class="head"><div><h1>Assistant</h1><p class="mute">Ask about web security, your scan results, or how Vulnora works.</p></div></div>
+{% set chat_base = "/assistant" %}{% set chat_summary = false %}{% set chat_title = "Ask a question" %}
+{% set chat_intro = "Hi. Ask me what a term means, how to fix an issue, or how a scan works. Try one of the questions below." %}
+{% set chat_chips = ["What is XSS?", "How do I add security headers in nginx?", "What are SPF, DKIM and DMARC?", "Is it legal to scan a website?", "How do I make a strong password?", "Which ports should be closed?"] %}
+{% include "_chat.html" %}
+{% endblock %}
