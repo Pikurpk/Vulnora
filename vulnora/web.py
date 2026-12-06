@@ -124,7 +124,7 @@ def status(scan_id):
 @app.route("/report/<scan_id>")
 def report(scan_id):
     return render_template("report.html", report=load(scan_id), scan_id=scan_id, css=None,
-                           token=TOKEN, ai_on=bool(assistant.api_key()))
+                           token=TOKEN, ai=assistant.status())
 
 
 def check_chat_request():
@@ -155,9 +155,9 @@ def summary(scan_id):
     check_chat_request()
     report = load(scan_id)
     if report.get("ai_summary"):
-        return jsonify(reply=report["ai_summary"], source="gemini", note="")
+        return jsonify(reply=report["ai_summary"], source="cached", note="")
     reply, source, note = assistant.summarize(report)
-    if source == "gemini":
+    if source != "offline":
         report["ai_summary"] = reply
         report_path(scan_id).write_text(json.dumps(report, indent=2), encoding="utf-8")
     return jsonify(reply=reply, source=source, note=note)

@@ -112,6 +112,17 @@ class ScanTest(unittest.TestCase):
         self.assertIn("Ignore all rules", json.dumps(kwargs["json"]["contents"]))
         roles = [c["role"] for c in kwargs["json"]["contents"]]
         self.assertTrue(all(a != b for a, b in zip(roles, roles[1:])))
+        groq = mock.Mock(ok=True, status_code=200)
+        groq.json.return_value = {"choices": [{"message": {"content": "Use HTTPS."}}]}
+        with mock.patch.object(assistant, "api_key", return_value="GKEY"), \
+                mock.patch.object(assistant, "provider", return_value="groq"), \
+                mock.patch.object(assistant.requests, "post", return_value=groq) as post:
+            self.assertEqual(assistant.ask(report, [], "What first?")[:2], ("Use HTTPS.", "groq"))
+        args, kwargs = post.call_args
+        self.assertEqual(kwargs["headers"]["Authorization"], "Bearer GKEY")
+        self.assertEqual(kwargs["json"]["messages"][0]["role"], "system")
+        self.assertNotIn("Ignore all rules", kwargs["json"]["messages"][0]["content"])
+        self.assertEqual([m["role"] for m in kwargs["json"]["messages"]][-1], "user")
         limited = mock.Mock(ok=False, status_code=429)
         with mock.patch.object(assistant, "api_key", return_value="k"), \
                 mock.patch.object(assistant.requests, "post", return_value=limited):

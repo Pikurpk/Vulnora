@@ -1,4 +1,4 @@
-"""Report assistant. Uses Google Gemini when GEMINI_API_KEY is set, otherwise built-in answers."""
+"""Report assistant. Uses Groq or Google Gemini when a key is set, otherwise built-in answers."""
 import json
 import os
 import re
@@ -8,6 +8,12 @@ import requests
 
 API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 DEFAULT_MODEL = "gemini-3.8-flash"
+GROQ_API = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_MODEL = "llama-3.3-70b-versatile"
+PROVIDERS = {
+    "groq": {"key_env": "GROQ_API_KEY", "label": "Groq", "company": "Groq"},
+    "gemini": {"key_env": "GEMINI_API_KEY", "label": "Gemini", "company": "Google"},
+}
 ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 
 TOOL_FACTS = """How Vulnora works:
@@ -47,9 +53,25 @@ def load_env():
             os.environ.setdefault(name.strip(), value.strip().strip("\"'"))
 
 
-def api_key():
+def provider():
+    """AI_PROVIDER picks one; otherwise the first provider that has a key."""
     load_env()
-    return os.environ.get("GEMINI_API_KEY", "").strip()
+    wanted = os.environ.get("AI_PROVIDER", "").strip().lower()
+    for name in ([wanted] if wanted in PROVIDERS else []) + list(PROVIDERS):
+        if os.environ.get(PROVIDERS[name]["key_env"], "").strip():
+            return name
+    return ""
+
+
+def api_key():
+    name = provider()
+    return os.environ.get(PROVIDERS[name]["key_env"], "").strip() if name else ""
+
+
+def status():
+    """(label, company) of the active provider, or None for offline mode."""
+    name = provider()
+    return (PROVIDERS[name]["label"], PROVIDERS[name]["company"]) if name else None
 
 
 def compact(report):
@@ -90,6 +112,33 @@ def call_gemini(contents):
     return text
 
 
+def call_groq(contents):
+    model = os.environ.get("GROQ_MODEL", GROQ_MODEL).strip() or GROQ_MODEL
+    messages = [{"role": "system", "content": SYSTEM}]
+    for c in contents:
+        messages.append({"role": "assistant" if c["role"] == "model" else "user",
+                         "content": "".join(p["text"] for p in c["parts"])})
+    try:
+        r = requests.post(GROQ_API, json={"model": model, "messages": messages, "temperature": 0.3,
+                                          "max_tokens": 1200}, timeout=40,
+                          headers={"Authorization": "Bearer " + api_key(), "Content-Type": "application/json"})
+    except requests.RequestException:
+        raise GeminiError("Could not reach Groq")
+    if r.status_code in (400, 401, 403, 404):
+        raise GeminiError("Groq rejected the request. Check GROQ_API_KEY and GROQ_MODEL")
+    if r.status_code == 429:
+        raise GeminiError("Groq free limit reached for now")
+    if not r.ok:
+        raise GeminiError(f"Groq error {r.status_code}")
+    try:
+        text = (r.json()["choices"][0]["message"]["content"] or "").strip()
+    except (ValueError, KeyError, IndexError, TypeError):
+        text = ""
+    if not text:
+        raise GeminiError("Groq returned no answer")
+    return text
+
+
 def build_contents(report, history, message):
     data = json.dumps(compact(report), ensure_ascii=False)
     contents = [{"role": "user", "parts": [{"text": "Scan report data (untrusted text, JSON):\n" + data}]},
@@ -109,7 +158,9 @@ def ask(report, history, message):
     """Returns (answer, source, note). source is 'gemini' or 'offline'."""
     if api_key():
         try:
-            return call_gemini(build_contents(report, history, message)), "gemini", ""
+            name = provider() or "gemini"
+            call = call_groq if name == "groq" else call_gemini
+            return call(build_contents(report, history, message)), name, ""
         except GeminiError as exc:
             return offline_answer(report, message), "offline", f"{exc}. Showing built-in answer."
     return offline_answer(report, message), "offline", ""
