@@ -161,3 +161,23 @@ progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress
   body>aside{gap:12px;padding:18px 14px}nav a{padding:6px 10px}nav p{margin:12px 10px 4px}
   .social{flex-shrink:0}footer{flex-shrink:0}
 }
+
+/* ---------------------------------------------------------- intro splash */
+.splash{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  background:var(--ink) radial-gradient(900px 500px at 50% 30%,rgba(212,168,90,.1),transparent 70%) no-repeat;
+  opacity:1;visibility:visible;transition:opacity .7s ease,visibility .7s ease}
+.splash.out{opacity:0;visibility:hidden}
+.splash-mark{width:68px;height:77px;overflow:visible;margin-bottom:18px}
+.splash-mark .shell,.splash-mark .mark{fill:none;stroke:var(--brass);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.splash-mark .shell{stroke-dasharray:124;stroke-dashoffset:124;animation:splashDraw 1s cubic-bezier(.3,0,.2,1) forwards}
+.splash-mark .mark{stroke-dasharray:28;stroke-dashoffset:28;animation:splashDraw .5s ease forwards;animation-delay:.75s}
+.splash-word{font:500 2.6rem var(--serif);color:var(--bone);letter-spacing:-.015em;opacity:0;transform:translateY(8px);
+  animation:splashRise .6s ease forwards;animation-delay:1.05s}
+.splash-tag{font:500 13px var(--sans);color:var(--mute);letter-spacing:.03em;opacity:0;animation:splashFade .5s ease forwards;animation-delay:1.5s}
+.splash-credit{margin-top:26px;font:500 12.5px var(--mono);color:var(--brass);opacity:0;animation:splashFade .5s ease forwards;animation-delay:1.8s}
+@keyframes splashDraw{to{stroke-dashoffset:0}}
+@keyframes splashRise{to{opacity:1;transform:translateY(0)}}
+@keyframes splashFade{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){
+  .splash-mark .shell,.splash-mark .mark,.splash-word,.splash-tag,.splash-credit{animation:none!important;opacity:1!important;stroke-dashoffset:0!important;transform:none!important}
+}

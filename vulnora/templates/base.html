@@ -5,6 +5,14 @@
 {% if css %}<style>{{ css|safe }}</style>{% else %}<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 <script src="{{ url_for('static', filename='app.js') }}" defer></script>{% endif %}
 </head><body class="{{ 'export' if css else 'app' }}">
+{% if not css %}<div class="splash" id="splash" aria-hidden="true">
+<svg class="splash-mark" viewBox="0 0 32 36" aria-hidden="true">
+<path class="shell" d="M16 2 29 7v10c0 8.500-5.500 14.500-13 17C8.500 31.500 3 25.500 3 17V7z"/>
+<path class="mark" d="m10 12 6 12 6-12"/></svg>
+<div class="splash-word">Vulnora</div>
+<div class="splash-tag">Security toolkit</div>
+<div class="splash-credit">Developed by Foysal Islam</div>
+</div>{% endif %}
 <aside>
 <a class="brand" {% if not css %}href="/"{% endif %}>
 <svg viewBox="0 0 32 36" aria-hidden="true"><path class="shell" d="M16 2 29 7v10c0 8.500-5.500 14.500-13 17C8.500 31.500 3 25.500 3 17V7z"/><path class="mark" d="m10 12 6 12 6-12"/></svg>

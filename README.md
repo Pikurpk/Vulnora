@@ -132,6 +132,8 @@ Python — nothing to set up — but the `.py` files cannot be read or edited as
 
 Works on **Linux (including Kali)**, **Windows**, and **Termux on Android** (x86-64 and ARM64 builds are bundled).
 
+Opens with a short intro animation (logo draw-in, then the Vulnora wordmark and "Developed by Foysal Islam"), once per browser session.
+
 ## 🧱 Project layout
 
 ```

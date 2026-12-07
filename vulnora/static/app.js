@@ -67,3 +67,21 @@ document.querySelectorAll("[data-copy]").forEach(btn => btn.addEventListener("cl
   try { await navigator.clipboard.writeText(src.value || src.textContent); btn.textContent = "Copied"; }
   catch (e) { src.select(); btn.textContent = "Select and copy"; }
 }));
+
+(() => {
+  const splash = document.getElementById("splash");
+  if (!splash) return;
+  let shown = false;
+  try { shown = sessionStorage.getItem("vulnora-intro") === "1"; } catch (e) {}
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (shown) { splash.remove(); return; }
+  try { sessionStorage.setItem("vulnora-intro", "1"); } catch (e) {}
+  setTimeout(() => {
+    splash.classList.add("out");
+    setTimeout(() => splash.remove(), 700);
+  }, reduced ? 250 : 2200);
+  splash.addEventListener("click", () => {
+    splash.classList.add("out");
+    setTimeout(() => splash.remove(), 700);
+  });
+})();
