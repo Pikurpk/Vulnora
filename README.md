@@ -130,6 +130,8 @@ Reports include a plain Bangla explanation for each finding. Failing links are t
 The Python source on GitHub is obfuscated with PyArmor (compiled, encrypted bytecode). It runs exactly like normal
 Python — nothing to set up — but the `.py` files cannot be read or edited as they are. The editable source is kept privately.
 
+Works on **Linux (including Kali)**, **Windows**, and **Termux on Android** (x86-64 and ARM64 builds are bundled).
+
 ## 🧱 Project layout
 
 ```
