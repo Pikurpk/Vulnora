@@ -1,0 +1,50 @@
+name: Build Windows exe
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      - name: Build Vulnora.exe
+        run: |
+          pyinstaller --onefile --name Vulnora --icon NONE `
+            --add-data "pyarmor_runtime_000000;pyarmor_runtime_000000" `
+            --add-data "vulnora/templates;vulnora/templates" `
+            --add-data "vulnora/static;vulnora/static" `
+            main.py
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vulnora-windows
+          path: dist/Vulnora.exe
+          retention-days: 90
+
+      - name: Attach to release
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-build
+          name: Vulnora for Windows (auto-built)
+          files: dist/Vulnora.exe
+          body: |
+            Standalone Windows build. No Python install needed.
+            Download Vulnora.exe, double-click it, then open http://127.0.0.1:5000 in your browser.
+          prerelease: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
