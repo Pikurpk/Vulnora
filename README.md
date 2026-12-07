@@ -125,6 +125,11 @@ Reports include a plain Bangla explanation for each finding. Failing links are t
 
 ---
 
+## 🔒 Source protection
+
+The Python source on GitHub is obfuscated with PyArmor (compiled, encrypted bytecode). It runs exactly like normal
+Python — nothing to set up — but the `.py` files cannot be read or edited as they are. The editable source is kept privately.
+
 ## 🧱 Project layout
 
 ```

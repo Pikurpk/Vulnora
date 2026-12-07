@@ -5,3 +5,4 @@ venv/
 .env
 reports/
 .vulnora-key
+pyarmor_runtime_000000/__pycache__/
