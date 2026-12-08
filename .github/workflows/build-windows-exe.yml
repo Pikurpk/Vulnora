@@ -40,7 +40,10 @@ jobs:
             --hidden-import collections --hidden-import datetime --hidden-import dataclasses `
             --hidden-import concurrent.futures --hidden-import threading --hidden-import time `
             --hidden-import traceback --hidden-import re --hidden-import json --hidden-import pathlib `
-            --hidden-import urllib.parse --hidden-import vulnora.verify --hidden-import vulnora.core `
+            --hidden-import urllib.parse --hidden-import urllib.robotparser --hidden-import email.parser `
+            --hidden-import dns.resolver --hidden-import dns.exception --hidden-import dns.flags `
+            --hidden-import requests.structures `
+            --hidden-import vulnora.verify --hidden-import vulnora.core `
             --hidden-import vulnora.scanner --hidden-import vulnora.web --hidden-import vulnora.vuln `
             --hidden-import vulnora.audit --hidden-import vulnora.bugs --hidden-import vulnora.owasp `
             --hidden-import vulnora.dnscheck --hidden-import vulnora.extra --hidden-import vulnora.ports `
