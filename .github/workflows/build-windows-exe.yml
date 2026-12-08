@@ -29,6 +29,24 @@ jobs:
             --add-data "pyarmor_runtime_000000;pyarmor_runtime_000000" `
             --add-data "vulnora/templates;vulnora/templates" `
             --add-data "vulnora/static;vulnora/static" `
+            --collect-all flask --collect-all werkzeug --collect-all jinja2 --collect-all markupsafe `
+            --collect-all click --collect-all itsdangerous --collect-all blinker `
+            --collect-all bs4 --collect-all soupsieve `
+            --collect-all dns `
+            --collect-all requests --collect-all urllib3 --collect-all certifi --collect-all idna --collect-all charset_normalizer `
+            --hidden-import hmac --hidden-import hashlib --hidden-import secrets --hidden-import ipaddress `
+            --hidden-import ssl --hidden-import socket --hidden-import email --hidden-import email.utils `
+            --hidden-import email.header --hidden-import base64 --hidden-import math --hidden-import string `
+            --hidden-import collections --hidden-import datetime --hidden-import dataclasses `
+            --hidden-import concurrent.futures --hidden-import threading --hidden-import time `
+            --hidden-import traceback --hidden-import re --hidden-import json --hidden-import pathlib `
+            --hidden-import urllib.parse --hidden-import vulnora.verify --hidden-import vulnora.core `
+            --hidden-import vulnora.scanner --hidden-import vulnora.web --hidden-import vulnora.vuln `
+            --hidden-import vulnora.audit --hidden-import vulnora.bugs --hidden-import vulnora.owasp `
+            --hidden-import vulnora.dnscheck --hidden-import vulnora.extra --hidden-import vulnora.ports `
+            --hidden-import vulnora.recon --hidden-import vulnora.bangla --hidden-import vulnora.crawler `
+            --hidden-import vulnora.assistant --hidden-import vulnora.knowledge --hidden-import vulnora.offline_tools `
+            --hidden-import vulnora.safety --hidden-import vulnora.tools `
             main.py
 
       - name: Upload artifact
